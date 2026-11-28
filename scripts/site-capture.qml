@@ -78,6 +78,59 @@ ShellRoot {
                     active: mediaFrame.visible
                 }
             }
+            // Wi-Fi, Bluetooth and battery menus in their flat frame.
+            Repeater {
+                model: ["network", "bluetooth", "battery"]
+                Rectangle {
+                    id: menuFrame
+                    required property string modelData
+                    objectName: "frame-" + modelData
+                    visible: stage.scene === modelData
+                    width: 430
+                    height: loader.item ? loader.item.implicitHeight : 0
+                    radius: 10
+                    color: "#0f0f0f"
+                    border.width: 1
+                    border.color: "#252525"
+                    Loader {
+                        id: loader
+                        anchors.fill: parent
+                        sourceComponent: menuFrame.modelData === "network" ? networkMenu : menuFrame.modelData === "bluetooth" ? bluetoothMenu : batteryMenu
+                    }
+                }
+            }
+            Component {
+                id: networkMenu
+                NetworkMenu {
+                    previewMode: true
+                    speed: ({down: 48.2, up: 11.6})
+                    networks: [
+                        {name: "Studio", connected: true, rate: 866, dbm: -42},
+                        {name: "Studio 5G", connected: false, rate: 1200, dbm: -51},
+                        {name: "Corner Cafe", connected: false, rate: 144, dbm: -63},
+                        {name: "Library Guest", connected: false, rate: 65, dbm: -68},
+                        {name: "Flat 4B", connected: false, rate: 300, dbm: -71},
+                        {name: "Printer-Direct", connected: false, rate: 65, dbm: -74},
+                        {name: "Neighbour", connected: false, rate: 144, dbm: -79}
+                    ]
+                }
+            }
+            Component {
+                id: bluetoothMenu
+                BluetoothMenu { previewMode: true }
+            }
+            Component {
+                id: batteryMenu
+                BatteryMenu { previewMode: true }
+            }
+            // The power menu, drawn without its blur; the capture script adds the blurred desktop.
+            PowerFan {
+                id: power
+                visible: stage.scene === "power"
+                width: 1920
+                height: 1080
+                opened: visible
+            }
             SwitcherScene {
                 id: switcher
                 visible: stage.scene === "switcher"
@@ -106,6 +159,12 @@ ShellRoot {
                     item = mediaFrame;
                 } else if (scene === "switcher") {
                     item = switcher;
+                } else if (scene === "power") {
+                    item = power;
+                } else if (["network", "bluetooth", "battery"].includes(scene)) {
+                    for (let i = 0; i < stage.children.length; i++)
+                        if (stage.children[i].objectName === "frame-" + scene)
+                            item = stage.children[i];
                 }
                 settle.item = item;
                 settle.path = path;

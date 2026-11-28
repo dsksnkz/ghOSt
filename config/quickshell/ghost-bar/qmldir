@@ -61,3 +61,4 @@ MenuToggle 1.0 MenuToggle.qml
 LineGlyph 1.0 LineGlyph.qml
 BatteryMenu 1.0 BatteryMenu.qml
 PowerMenu 1.0 PowerMenu.qml
+PowerFan 1.0 PowerFan.qml

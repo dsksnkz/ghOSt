@@ -21,6 +21,13 @@ SAMPLE = ('({identity: "Player", trackTitle: "Open Water", trackArtist: "Sample 
           'trackArtUrl: Qt.resolvedUrl("sample-art.png"), length: 243, position: 88, canSeek: true, '
           'canGoPrevious: true, canGoNext: true, canTogglePlaying: true, shuffleSupported: true, '
           'shuffle: true, loopSupported: true, loopState: 0})')
+DEVICES = ('[{name: "Pods", deviceName: "AirPods Pro 3", icon: "audio-headphones", paired: true, connected: true, '
+           'batteryAvailable: true, battery: .79, state: -1, pairing: false, trusted: true, address: "00:00:00:00:00:01"}, '
+           '{name: "Keyboard", deviceName: "Keyboard", icon: "input-keyboard", paired: true, connected: false, '
+           'batteryAvailable: false, state: -1, pairing: false, trusted: true, address: "00:00:00:00:00:02"}]')
+NEARBY = '[{name: "Living Room Speaker", deviceName: "Speaker", pairing: false}, {name: "Desk Mouse", deviceName: "Mouse", pairing: false}]'
+PODS = ('({apple: true, connected: true, model: "AirPods Pro 3", mode: "adaptive", '
+        'battery: {left: {level: 82}, right: {level: 79}, case: {level: 64, charging: true}}})')
 LEVELS = "[.28,.46,.82,.58,.74,.4,.66,.8,.5,.56,.9,.42,.68,.3,.48]"
 
 
@@ -101,6 +108,36 @@ def prepare():
         raise RuntimeError("SwitcherPreview changed: review the sample-data adapter")
     path.write_text(text.replace("    property real resolution: 1\n", '    property real resolution: 1\n    property url sampleFrame\n').replace(
         old, "        Image {\n            anchors.fill: parent\n            source: preview.sampleFrame\n        }\n" + old))
+    # Sample networks and devices in the menus; nothing is read from this machine.
+    adapters = {
+        "NetworkMenu.qml": (
+            ("readonly property var device: Desk.wifi", "readonly property var device: ({})"),
+            ("readonly property var current: Desk.network", 'readonly property var current: ({name: "Studio"})'),
+            ("Networking.wifiEnabled = value", "void value"),
+            ("Networking.wifiEnabled", "true")),
+        "BluetoothMenu.qml": (
+            ("readonly property var adapter: Desk.adapter", "readonly property var adapter: ({enabled: true, discovering: false})"),
+            ("readonly property var paired: Bluetooth.devices.values.filter(d => d.paired || d.connected)",
+             "readonly property var paired: " + DEVICES),
+            ("readonly property var liveFound: Bluetooth.devices.values.filter(d => !d.paired && !d.connected && d.deviceName)",
+             "readonly property var liveFound: " + NEARBY),
+            ("readonly property var headset: AirPods.device", "readonly property var headset: paired[0]"),
+            ("readonly property var pods: AirPods.state", "readonly property var pods: " + PODS),
+            ("readonly property bool podsReady: AirPods.ready", "readonly property bool podsReady: true"),
+            ("readonly property bool isPods: menu.headset === modelData && menu.podsReady",
+             'readonly property bool isPods: modelData.name === "Pods"')),
+        "ListeningMode.qml": (
+            ("visible: AirPods.ready", "visible: true"),
+            ("AirPods.state.mode === modelData.id", '"adaptive" === modelData.id')),
+    }
+    for name, pairs in adapters.items():
+        path = runtime / name
+        text = path.read_text()
+        for old, new in pairs:
+            if old not in text:
+                raise RuntimeError(name + " changed: review the sample-data adapter")
+            text = text.replace(old, new)
+        path.write_text(text)
     entries = WORK / "apps/applications"
     entries.mkdir(parents=True)
     for name, icon in (("Files", "folder"), ("Terminal", "terminal"), ("Browser", "app"), ("Music", "volume")):
@@ -157,7 +194,7 @@ def main():
     magick(desk, "-resize", "1920x1080", runtime / "frames/wallpaper.png")
     art = runtime / "sample-art.png"
     magick(desk, "-crop", "1200x1200+1300+200", "+repage", "-resize", "528x528", "-brightness-contrast", "18x20", art)
-    render(runtime, ("rail", "calendar", "media", "settings", "launcher"))
+    render(runtime, ("rail", "calendar", "media", "settings", "launcher", "network", "bluetooth", "battery", "power"))
 
     # Sample windows for the switcher cards: real panels placed on empty desktops.
     blank = ("-size", "1920x1080", "xc:none")
@@ -180,6 +217,15 @@ def main():
     webp(WORK / "rail.png", "-crop", "900x70+0+0", "+repage", name="rail-left")
     webp(WORK / "rail.png", "-gravity", "east", "-crop", "560x70+0+0", "+repage", name="rail-right")
     webp(WORK / "switcher.png", "-resize", "2880x", name="switcher")
+    # The three menus side by side on the desktop.
+    webp(desk, "-crop", "3840x1560+0+0", "+repage", "(", WORK / "network.png", WORK / "bluetooth.png", WORK / "battery.png",
+         "-background", "none", "-gravity", "west", "-splice", "80x0", "+append", "-chop", "80x0", ")",
+         "-gravity", "center", "-composite", "-resize", "2880x", name="menus")
+    for name in ("network", "bluetooth", "battery"):
+        webp(WORK / (name + ".png"), name=name)
+    # The power menu over the blurred desktop, as Hyprland draws it.
+    webp(desk, WORK / "rail.png", "-gravity", "north", "-composite", "-blur", "0x28", WORK / "power.png", "-composite",
+         "-resize", "2880x", name="power")
     for name in ("calendar", "media", "launcher", "settings"):
         webp(WORK / (name + ".png"), name=name)
     # The login theme, with the sample cover standing in for a profile picture.
