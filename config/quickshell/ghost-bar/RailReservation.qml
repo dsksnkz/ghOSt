@@ -9,7 +9,8 @@ import Quickshell.Wayland
 PanelWindow {
     id: reservation
     property bool measured: false
-    visible: measured
+    // An auto-hiding bar leaves the work area to windows.
+    visible: measured && !Settings.state.preferences?.autoHideBar
     anchors {
         top: true
         left: true

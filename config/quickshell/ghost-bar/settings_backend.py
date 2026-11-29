@@ -14,20 +14,10 @@ import sys
 import time
 from urllib.parse import unquote, urlparse
 
-RAIL_IDS = ('workspaces', 'music', 'clock', 'network', 'bluetooth', 'volume', 'battery', 'power')
-
-def valid_rail_layout(value):
-    return (isinstance(value, list) and len(value) == len(RAIL_IDS)
-            and all(isinstance(item, dict) and set(item) == {'id', 'zone'}
-                    and isinstance(item['id'], str) and item['id'] in RAIL_IDS
-                    and item['zone'] in ('left', 'center', 'right', 'hidden') for item in value)
-            and len({item['id'] for item in value}) == len(RAIL_IDS))
-
 # Shell surfaces and the Settings window, as a multiple of their monitor-proportional size.
 SCALES = {'shellScale': (0.75, 1.5), 'settingsZoom': (0.75, 1.5)}
 
-DEFAULTS = {'reducedMotion': False, 'usageTracking': False, 'shellScale': 1.0, 'settingsZoom': 1.0,
-    'railLayout': None,
+DEFAULTS = {'reducedMotion': False, 'usageTracking': False, 'autoHideBar': False, 'shellScale': 1.0, 'settingsZoom': 1.0,
     'widgets': {
     'network': True, 'bluetooth': True, 'volume': True,
     'brightness': True, 'notifications': True}}
@@ -61,7 +51,7 @@ def preferences():
     if not isinstance(data, dict):
         data = {}
     result = json.loads(json.dumps(DEFAULTS))
-    for key in ('reducedMotion', 'usageTracking'):
+    for key in ('reducedMotion', 'usageTracking', 'autoHideBar'):
         if type(data.get(key)) is bool:
             result[key] = data[key]
     for key, (low, high) in SCALES.items():
@@ -74,24 +64,11 @@ def preferences():
     for key in ('wallpaper', 'profilePicture'):
         if isinstance(data.get(key), str):
             result[key] = data[key]
-    layout = data.get('railLayout')
-    # Read old saved layouts without moving or discarding the remaining entries.
-    if isinstance(layout, list):
-        layout = [entry for entry in layout if not (isinstance(entry, dict) and entry.get('id') == 'menu')]
-        if not any(isinstance(entry, dict) and entry.get('id') == 'volume' for entry in layout):
-            layout.append({'id': 'volume', 'zone': 'right'})
-    if valid_rail_layout(layout):
-        result['railLayout'] = layout
     return result
 
 def setting(key, value):
     data = preferences()
-    if key == 'rail.layout':
-        layout = None if value == 'default' else json.loads(value)
-        if layout is not None and not valid_rail_layout(layout):
-            raise ValueError('Invalid top bar layout')
-        data['railLayout'] = layout
-    elif key in SCALES:
+    if key in SCALES:
         try:
             number = round(float(value), 2)
         except ValueError:
@@ -100,7 +77,7 @@ def setting(key, value):
         if not low <= number <= high:
             raise ValueError(f'Scale must be between {round(low * 100)}% and {round(high * 100)}%')
         data[key] = number
-    elif key in ('reducedMotion', 'usageTracking') or (key.startswith('widgets.') and key[8:] in DEFAULTS['widgets']):
+    elif key in ('reducedMotion', 'usageTracking', 'autoHideBar') or (key.startswith('widgets.') and key[8:] in DEFAULTS['widgets']):
         if value not in ('true', 'false'):
             raise ValueError('Expected true or false')
         if key.startswith('widgets.'):

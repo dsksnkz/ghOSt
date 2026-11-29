@@ -19,12 +19,11 @@ avoidance. The historical `config/hypr/hyprland.lua` is not a deployment templat
 | Entry and routing | `shell.qml`, `Desk.qml`, `Panel.qml`, `PanelContent.qml` | Native windows, shared desktop state, panel placement and page routing |
 | Launcher | `Launcher.qml`, `LauncherSearch.js` | UI/input/scrolling; separately testable catalogue ranking and command arguments |
 | Introduction | `IntroWindow.qml`, `IntroPanel.qml`, `IntroTopics.js` | Floating window, local searchable guides, recommendations and explicit Settings/panel links |
-| Edge volume | `EdgeHandle.qml`, `EdgeVolume.js`, `Osd.qml`, `OsdState.qml` | Middle-only edge input, dead zones, side-matched OSD and existing audio/brightness control |
+| Level display | `OsdState.qml`, `Rail.qml` | Volume and brightness level shown in the top bar in place of the clock |
 | Popup entrance | `Panel.qml`, `PanelContent.qml`, `PanelMotion.js` | Native launcher slides at full size below the rail; other popup transforms remain separate |
 | Settings navigation | `SettingsNavigation.js` | Stable page IDs, names, icons, grouping and pure layout calculations |
 | Settings pages | `SettingsPanel.qml`, `Settings.qml`, `settings_backend.py` | Page controls, bounded state refresh, and explicit system actions |
 | Wallpaper browsing | `WallpaperPicker.qml` | Dark image/folder browser, bounded thumbnails and selection preview; only confirmation emits an apply request |
-| Top-bar customization | `TopBarEditor.qml`, `RailLayout.js` | Real rail preview, drag regions, hidden tray and pure ordering/placement; `settings_backend.py` validates and saves the full layout |
 | Calendar/menus/rail | `CalendarPanel.qml`, `CalendarWindow.qml`, `NetworkMenu.qml`, `BluetoothMenu.qml`, `Rail.qml` | Their corresponding surfaces; shared icons and corner components stay separate |
 | Lock | `lock.qml`, `lock/` | Session lock/authentication ownership separated from visual scene components |
 | SDDM theme | `config/sddm/ghost/` | Standalone login greeter, not installed by ghOSt; see [sddm.md](sddm.md) |
@@ -49,8 +48,6 @@ QT_QUICK_BACKEND=software python3 scripts/verify_launcher_commands.py
 QT_QUICK_BACKEND=software python3 scripts/verify_input.py
 QT_QUICK_BACKEND=software python3 scripts/verify_surface_compile.py
 python3 scripts/verify_wallpaper_picker.py
-node tests/test_rail_layout.cjs
-python3 scripts/verify_rail_layout.py
 python3 scripts/verify_launcher_motion.py
 python3 scripts/verify_sddm_theme.py
 ```

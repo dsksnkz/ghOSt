@@ -12,11 +12,9 @@ Item {
     property var trayWindow: null
     property string screenName: ""
     property bool previewMode: false
-    property var layoutOverride: null
-    readonly property var layout: layoutOverride || (previewMode ? null : Settings.state.preferences?.railLayout) || null
-    readonly property var positions: layout ? Layout.geometry(layout, controls.width) : ({})
-    function elementX(name, original) { return layout ? positions[name]?.x ?? original : original; }
-    function elementVisible(name) { return layout ? positions[name]?.visible ?? false : Layout.items.find(item => item.id === name).zone !== "hidden"; }
+    // The bar keeps its default order; elements are placed where the design puts them.
+    function elementX(name, original) { return original; }
+    function elementVisible(name) { return Layout.items.find(item => item.id === name).zone !== "hidden"; }
     readonly property bool fixtureMode: previewMode && Quickshell.env("GHOST_CALENDAR_FIXTURE") === "1"
     readonly property bool networkLit: fixtureMode || Networking.wifiEnabled || !!Desk.wired
     readonly property date displayTime: fixtureMode ? new Date(2026, 8, 29, 9, 21) : Desk.now

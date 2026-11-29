@@ -33,7 +33,7 @@
 
 ![The desktop switcher](site/assets/product/switcher.webp)
 
-**Launcher, music and settings.** Super+Space searches your apps. The music player puts the artwork over a live spectrum. Settings holds wallpaper, the top bar layout, sound, display and the rest in one window.
+**Launcher, music and settings.** Super+Space searches your apps. The music player puts the artwork over a live spectrum. Settings holds wallpaper, sound, display and the rest in one window.
 
 <table>
   <tr>

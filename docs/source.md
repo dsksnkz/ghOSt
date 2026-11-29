@@ -11,7 +11,7 @@ All code needed by the current ghOSt rail/menus/calendar/Settings is published i
 - `SettingsWindow.qml`, `SettingsPanel.qml`, `Settings.qml`, `settings_backend.py`: native Settings, navigation, validated actions and persistence.
 - `SettingsNavigation.qml`: coalesced, repeated page requests for the native Settings window.
 - `MusicBar.qml`: MPRIS transport/progress and bounded playback-indicator animation.
-- `Osd.qml`, `OsdState.qml`, `EdgeHandle.qml`: independent left-side controls and edge handle.
+- `OsdState.qml`: volume and brightness level shown in the top bar.
 - `UiSounds.qml`, `sounds/`, `scripts/render_ui_sounds.py`: three deterministic original click pops.
 - `Notifications.qml`, `notifications.py`: standard-protocol notifications with occupied-owner preservation.
 - `Theme.qml`, `G2Surface.qml`, `G2Image.qml`, `Corners.js`: shared geometry/material/font rules.

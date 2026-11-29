@@ -31,37 +31,16 @@ class Settings(unittest.TestCase):
         self.assertFalse(backend.preferences()['usageTracking'])
         self.assertEqual(backend.usage()['seconds'],0)
         self.assertFalse(backend.paths()[1].exists())
-    def test_rail_layout_persists_without_other_changes(self):
-        layout = [{'id': name, 'zone': 'left' if index % 2 else 'hidden'} for index, name in enumerate(backend.RAIL_IDS)]
-        backend.setting('widgets.network', 'false')
-        with patch.object(backend, 'run') as run:
-            backend.setting('rail.layout', json.dumps(layout))
-            run.assert_not_called()
-        self.assertEqual(backend.preferences()['railLayout'], layout)
-        self.assertFalse(backend.preferences()['widgets']['network'])
-        self.assertIsNotNone(backend.load(backend.paths()[0], {})['railLayout'])
-        backend.setting('rail.layout', 'default')
-        self.assertIsNone(backend.preferences()['railLayout'])
-        self.assertFalse(backend.preferences()['widgets']['network'])
-
-    def test_rail_layout_rejects_duplicates_unknown_ids_and_zones(self):
-        valid = [{'id': name, 'zone': 'right'} for name in backend.RAIL_IDS]
-        invalid = [[], {}, valid[:-1], [valid[0]] * 9,
-                   [{**entry, 'zone': 'elsewhere'} for entry in valid],
-                   [{**entry, 'id': 'missing'} for entry in valid],
-                   [{**entry, 'extra': True} for entry in valid]]
-        for value in invalid:
-            with self.subTest(value=value), self.assertRaises(ValueError):
-                backend.setting('rail.layout', json.dumps(value))
-        self.assertFalse(backend.paths()[0].exists())
-        backend.save(backend.paths()[0], {'railLayout': invalid[-1]})
-        self.assertIsNone(backend.preferences()['railLayout'])
-
-    def test_old_rail_layout_drops_menu_and_gains_volume(self):
-        kept = [{'id': name, 'zone': 'left'} for name in backend.RAIL_IDS if name != 'volume']
-        legacy = kept[:2] + [{'id': 'menu', 'zone': 'left'}] + kept[2:]
-        backend.save(backend.paths()[0], {'railLayout': legacy, 'sounds': {'volume': 37}})
-        self.assertEqual(backend.preferences()['railLayout'], kept + [{'id': 'volume', 'zone': 'right'}])
+    def test_auto_hide_bar_is_off_by_default_and_persists(self):
+        self.assertFalse(backend.preferences()['autoHideBar'])
+        backend.setting('autoHideBar', 'true')
+        self.assertTrue(backend.preferences()['autoHideBar'])
+        with self.assertRaises(ValueError):
+            backend.setting('autoHideBar', 'maybe')
+        backend.setting('autoHideBar', 'false')
+        self.assertFalse(backend.preferences()['autoHideBar'])
+    def test_old_sounds_key_is_dropped(self):
+        backend.save(backend.paths()[0], {'sounds': {'volume': 37}})
         self.assertNotIn('sounds', backend.preferences())
     def test_preferences_are_independent_and_persistent(self):
         backend.setting('widgets.network','false')

@@ -82,7 +82,7 @@ Item {
     // Keep the launcher frame full-size even before its Loader has completed.
     // Calendar and media draw their own header inside the page.
     // The Wi-Fi, Bluetooth and battery menus draw their own header too, on the usual panel frame.
-    readonly property bool menuPage: popup.page === "network" || popup.page === "bluetooth" || popup.page === "battery"
+    readonly property bool menuPage: popup.page === "network" || popup.page === "bluetooth" || popup.page === "battery" || popup.page === "context"
     readonly property bool ownHeader: popup.page === "calendar" || popup.page === "media" || menuPage
     implicitHeight: popup.page === "launcher" ? 328 : body.implicitHeight + (ownHeader ? 0 : 46)
     focus: true
@@ -208,7 +208,8 @@ Item {
                     bluetooth: bluetoothPage,
                     calendar: calendarPage,
                     media: mediaPage,
-                    battery: batteryPage
+                    battery: batteryPage,
+                    context: contextPage
                 })[popup.page] || null
             onLoaded: {
                 if (popup.page !== "calendar" && popup.page !== "launcher")
@@ -366,6 +367,62 @@ Item {
         MediaPanel {
             active: content.popup.opened
             width: body.width
+        }
+    }
+    // Right-click menu on the top bar.
+    Component {
+        id: contextPage
+        Column {
+            id: contextMenu
+            width: body.width
+            topPadding: 6
+            bottomPadding: 6
+            Repeater {
+                model: [
+                    {label: "Settings", icon: "settings", run: () => Desk.openSettings(Desk.panelScreen)},
+                    {label: "Change wallpaper", icon: "wallpaper", run: () => Desk.openSettings(Desk.panelScreen, "wallpaper")},
+                    {label: Settings.state.preferences?.autoHideBar ? "Always show top bar" : "Automatically hide top bar", icon: "menu",
+                     run: () => { Settings.preference("autoHideBar", !Settings.state.preferences?.autoHideBar); Desk.close(); }},
+                    {label: "Open terminal", icon: "terminal", run: () => { Desk.launch(["kitty", "--start-as=normal"]); Desk.close(); }},
+                    {label: "Reload shell", icon: "restart", run: () => { Desk.close(); Quickshell.reload(false); }}
+                ]
+                Rectangle {
+                    id: entry
+                    required property var modelData
+                    x: 6
+                    width: contextMenu.width - 12
+                    height: 34
+                    radius: 6
+                    color: entryArea.containsMouse ? "#262626" : "transparent"
+                    Accessible.role: Accessible.MenuItem
+                    Accessible.name: modelData.label
+                    Row {
+                        x: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 10
+                        SvgIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 16
+                            height: 16
+                            name: entry.modelData.icon
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: entry.modelData.label
+                            font.family: Theme.font
+                            font.pixelSize: 13
+                            color: "#ffffff"
+                        }
+                    }
+                    MouseArea {
+                        id: entryArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: content.previewMode ? null : entry.modelData.run()
+                    }
+                }
+            }
         }
     }
     Component {

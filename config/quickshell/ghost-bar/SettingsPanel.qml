@@ -1857,15 +1857,6 @@ Item {
                     Desk.toggle("launcher", Desk.panelScreen, Math.max(0, scene.width / 2 - 196));
                 }
             }
-            TopBarEditor {
-                width: parent.width
-                savedLayout: settings.previewMode ? null : Settings.state.preferences?.railLayout || null
-                busy: Settings.busy
-                onApplyRequested: value => {
-                    if (!settings.previewMode)
-                        Settings.preference("rail.layout", value);
-                }
-            }
         }
     }
     Component {

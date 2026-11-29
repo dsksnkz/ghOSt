@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
-import "EdgeVolume.js" as EdgeVolume
 
 ShellRoot {
     id: root
@@ -129,17 +128,8 @@ ShellRoot {
             RailReservation {
                 screen: output.modelData
             }
-            Osd {
+            FullscreenOsd {
                 screen: output.modelData
-            }
-            EdgeHandle {
-                id: leftVolumeEdge
-                screen: output.modelData
-            }
-            EdgeHandle {
-                id: rightVolumeEdge
-                screen: output.modelData
-                side: "right"
             }
             NotificationToast {
                 id: toastWindow
@@ -202,14 +192,6 @@ ShellRoot {
         }
         function intro(): void { root.built(introWindow).open(); }
         function captureIntro(path: string): void { root.built(introWindow).capture(path); }
-        function edgeVolume(): string {
-            return JSON.stringify({opened: OsdState.opened, side: OsdState.edgeSide,
-                screen: OsdState.screenName, kind: OsdState.kind, amount: OsdState.amount,
-                pointerY: OsdState.pointerY, edgeHeld: OsdState.edgeHeld,
-                edges: Array.from(outputs.instances, output => ({screen: output.modelData.name,
-                    top: EdgeVolume.bounds(output.modelData.height).top,
-                    height: EdgeVolume.bounds(output.modelData.height).height, width: 2}))});
-        }
         function switcher(): void {
             Desk.openSwitcher(Hyprland.focusedMonitor?.name ?? "", 1);
         }

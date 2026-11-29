@@ -6,74 +6,21 @@ import Quickshell.Hyprland
 
 Singleton {
     id: osd
-    property bool opened: false
-    // Key and app changes show in the top bar in place of the clock; the side
-    // OSD is only for the screen edge.
+    // Key and app changes show the level in the top bar, in place of the clock.
     property bool railOpened: false
     property string railScreen: ""
     property bool armed: false
-    property bool interacting: false
     property string kind: "volume"
-    property string screenName: ""
-    property string edgeSide: "left"
-    // Screen-local logical Y. Negative means a non-pointer/keyboard OSD.
-    property real pointerY: -1
-    property bool edgeHeld: false
-    property bool cardHovered: false
     property var brightness: null
     property int lastBrightness: -1
     property real pendingBrightness: 0
     readonly property real amount: kind === "brightness" ? brightness ?? 0 : Desk.volume
     readonly property bool available: kind === "brightness" ? brightness !== null : !!Desk.audio
-    function ownsEdge(targetScreen, side) {
-        return edgeHeld && screenName === targetScreen && edgeSide === side;
-    }
-    function holdEdge(targetScreen, side, y) {
-        if (ownsEdge(targetScreen, side))
-            return;
-        show("volume", targetScreen, side, y);
-        edgeHeld = true;
-        expiry.stop();
-    }
-    function releaseEdge(targetScreen, side) {
-        if (!ownsEdge(targetScreen, side))
-            return;
-        edgeHeld = false;
-        cardHovered = false;
-        opened = false;
-        expiry.stop();
-    }
-    function keepVisible() {
-        if (edgeHeld)
-            expiry.stop();
-        else
-            expiry.restart();
-    }
-    function show(value, targetScreen = "", side = "", y = -1) {
-        // Audio callbacks during edge scrolling must preserve its latched origin.
-        if (edgeHeld && !side && value === "volume") {
-            opened = true;
-            return;
-        }
-        if (!side) {
-            kind = value;
-            railScreen = targetScreen || Hyprland.focusedMonitor?.name || Quickshell.screens[0]?.name || "";
-            railOpened = true;
-            railExpiry.restart();
-            return;
-        }
-        edgeHeld = false;
-        if (side) {
-            edgeSide = side;
-            pointerY = Number.isFinite(y) ? y : -1;
-        } else if (!opened) {
-            edgeSide = "left";
-            pointerY = -1;
-        }
+    function show(value, targetScreen = "") {
         kind = value;
-        screenName = targetScreen || Hyprland.focusedMonitor?.name || Quickshell.screens[0]?.name || "";
-        opened = true;
-        keepVisible();
+        railScreen = targetScreen || Hyprland.focusedMonitor?.name || Quickshell.screens[0]?.name || "";
+        railOpened = true;
+        railExpiry.restart();
     }
     function request(value) {
         if (value === "brightness") {
@@ -86,16 +33,6 @@ Singleton {
         railExpiry.restart();
         if (kind === "volume")
             Desk.setVolume(Math.max(0, Math.min(100, value)) / 100);
-        else {
-            pendingBrightness = Math.max(1, Math.min(100, value));
-            brightness = pendingBrightness;
-            commit.restart();
-        }
-    }
-    function move(value) {
-        keepVisible();
-        if (kind === "volume")
-            Desk.setVolume(value / 100);
         else {
             pendingBrightness = Math.max(1, Math.min(100, value));
             brightness = pendingBrightness;
@@ -135,16 +72,6 @@ Singleton {
         id: railExpiry
         interval: 1600
         onTriggered: osd.railOpened = false
-    }
-    Timer {
-        id: expiry
-        interval: 2200
-        onTriggered: if (osd.edgeHeld)
-            stop()
-        else if (osd.interacting)
-            restart()
-        else
-            osd.opened = false
     }
     Timer {
         id: commit
