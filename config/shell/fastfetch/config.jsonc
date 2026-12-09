@@ -1,52 +1,119 @@
 {
-  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
   "logo": {
-    "type": "file",
-    "source": "@HOME@/.config/fastfetch/ascii/ghost.txt",
-    "color": {
-      "1": "97"
-    },
+    "type": "kitty-direct",
+    "source": "@HOME@/.config/fastfetch/root.png",
+    "width": 36,
+    "height": 18,
     "padding": {
       "top": 0,
-      "left": 1,
-      "right": 4
+      "right": 2
     }
   },
   "display": {
-    "separator": "  ",
-    "showErrors": false,
-    "color": {
-      "keys": "97",
-      "output": "97",
-      "separator": "97"
-    }
+    "separator": ""
   },
   "modules": [
     {
-      "type": "os",
-      "key": " os"
+      "type": "custom",
+      "key": "",
+      "keyColor": "38;2;70;70;76"
     },
     {
-      "type": "gpu",
-      "key": "󰢮 gpu",
-      "hideType": "integrated"
+      "type": "title",
+      "key": " USR  ",
+      "keyColor": "38;2;128;128;136",
+      "outputColor": "white",
+      "format": "{user-name} {home-dir}"
+    },
+    {
+      "type": "custom",
+      "key": "",
+      "keyColor": "38;2;70;70;76"
     },
     {
       "type": "cpu",
-      "key": " cpu"
+      "key": " CPU  ",
+      "keyColor": "38;2;128;128;136",
+      "outputColor": "white"
+    },
+    {
+      "type": "gpu",
+      "key": " GPU 󰊗 ",
+      "keyColor": "38;2;128;128;136",
+      "outputColor": "white"
     },
     {
       "type": "memory",
-      "key": "󰍛 ram"
+      "key": " MEM  ",
+      "keyColor": "38;2;128;128;136",
+      "outputColor": "white"
+    },
+    {
+      "type": "custom",
+      "key": "",
+      "keyColor": "38;2;70;70;76"
+    },
+    {
+      "type": "os",
+      "key": " OS  󰒓 ",
+      "keyColor": "38;2;128;128;136",
+      "outputColor": "white",
+      "format": "{pretty-name}"
+    },
+    {
+      "type": "custom",
+      "key": "",
+      "keyColor": "38;2;70;70;76"
+    },
+    {
+      "type": "display",
+      "key": " DIS 󰍹 ",
+      "keyColor": "38;2;128;128;136",
+      "outputColor": "white",
+      "format": "{inch}\" {refresh-rate}Hz {width}x{height} {name}"
+    },
+    {
+      "type": "custom",
+      "key": "",
+      "keyColor": "38;2;70;70;76"
     },
     {
       "type": "shell",
-      "key": " shell"
+      "key": " SHL  ",
+      "keyColor": "38;2;128;128;136",
+      "outputColor": "white",
+      "format": "{process-name} - {pretty-name}"
     },
     {
-      "type": "command",
-      "key": "󰎆 audio",
-      "text": "bash @HOME@/.config/fastfetch/media.sh"
+      "type": "terminal",
+      "key": " TEM  ",
+      "keyColor": "38;2;128;128;136",
+      "outputColor": "white",
+      "format": "{pretty-name}"
+    },
+    {
+      "type": "terminalfont",
+      "key": " FNT  ",
+      "keyColor": "38;2;128;128;136",
+      "outputColor": "white",
+      "format": "{name}"
+    },
+    {
+      "type": "custom",
+      "key": "",
+      "keyColor": "38;2;70;70;76"
+    },
+    {
+      "type": "disk",
+      "key": " SSD  ",
+      "keyColor": "38;2;128;128;136",
+      "outputColor": "white"
+    },
+    {
+      "type": "custom",
+      "key": "",
+      "keyColor": "38;2;70;70;76"
     }
   ]
 }

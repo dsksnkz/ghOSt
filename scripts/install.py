@@ -68,6 +68,7 @@ SHELL_CONFIG = {
     "fastfetch/config.jsonc": config / "fastfetch/config.jsonc",
     "fastfetch/media.sh": config / "fastfetch/media.sh",
     "fastfetch/ascii/ghost.txt": config / "fastfetch/ascii/ghost.txt",
+    "fastfetch/root.png": config / "fastfetch/root.png",
     "cava/config": config / "cava/config",
     "kitty/kitty.conf": config / "kitty/kitty.conf",
     "kitty/colors.conf": config / "kitty/colors.conf",
@@ -206,6 +207,9 @@ def install_shell_config(record):
     for relative, path in SHELL_CONFIG.items():
         snapshot(record, path)
         path.parent.mkdir(parents=True, exist_ok=True)
+        if path.suffix == ".png":
+            shutil.copy2(repo / "config/shell" / relative, path)
+            continue
         text = (repo / "config/shell" / relative).read_text().replace("@HOME@", str(home))
         path.write_text(text)
         if path.suffix == ".sh":

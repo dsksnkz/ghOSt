@@ -66,6 +66,7 @@ class DistributionTests(unittest.TestCase):
             self.assertTrue((config / "fish/config.fish").exists() and (config / "cava/config").exists())
             self.assertIn("fish_add_path -g $HOME/.local/bin", (config / "fish/config.fish").read_text())
             self.assertTrue((config / "fastfetch/ascii/ghost.txt").exists())
+            self.assertTrue((config / "fastfetch/root.png").exists())
             self.assertIn("ghost-animations.lua", (config / "hypr/hyprland.lua").read_text())
             self.assertTrue((config / "hypr/ghost-animations.lua").exists())
             self.assertIn("ghost-switcher.lua", (config / "hypr/hyprland.lua").read_text())
