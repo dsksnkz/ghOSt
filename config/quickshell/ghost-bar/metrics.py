@@ -3,6 +3,7 @@
 import json
 import math
 from pathlib import Path
+import shutil
 import subprocess
 import time
 
@@ -60,12 +61,29 @@ def maximum_frequency():
     return max(values) if values else None
 
 
-def memory_percent(text):
+def memory_usage(text):
     values = {line.split(':')[0]: int(line.split()[1]) for line in text.splitlines() if ':' in line}
     total, available = values.get('MemTotal', 0), values.get('MemAvailable')
     if total <= 0 or available is None or not 0 <= available <= total:
         return None
-    return round(100 * (total - available) / total, 1)
+    return {'used': (total - available) * 1024, 'total': total * 1024}
+
+
+def memory_percent(text):
+    usage = memory_usage(text)
+    if usage is None:
+        return None
+    return round(100 * usage['used'] / usage['total'], 1)
+
+
+def storage_usage(path=None):
+    try:
+        disk = shutil.disk_usage(Path.home() if path is None else path)
+    except OSError:
+        return None
+    if disk.total <= 0 or not 0 <= disk.used <= disk.total:
+        return None
+    return {'used': disk.used, 'total': disk.total}
 
 
 def stream_all():
@@ -78,7 +96,8 @@ def stream_all():
         previous = None
     while True:
         started = time.monotonic()
-        data = {'cpu': None, 'gpu': None, 'memory': None, 'processor': None, 'maximum': ceiling}
+        data = {'cpu': None, 'gpu': None, 'memory': None, 'processor': None, 'maximum': ceiling,
+                'memoryUsed': None, 'memoryTotal': None, 'storageUsed': None, 'storageTotal': None}
         try:
             current = cpu_counters(Path('/proc/stat').read_text())
             data['cpu'] = cpu_percent(previous, current) if previous else None
@@ -91,6 +110,15 @@ def stream_all():
                 data[key] = read()
             except (OSError, ValueError):
                 pass
+        try:
+            usage = memory_usage(Path('/proc/meminfo').read_text())
+            if usage:
+                data['memoryUsed'], data['memoryTotal'] = usage['used'], usage['total']
+        except (OSError, ValueError):
+            pass
+        disk = storage_usage()
+        if disk:
+            data['storageUsed'], data['storageTotal'] = disk['used'], disk['total']
         print(json.dumps(data), flush=True)
         time.sleep(max(.05, 1 - (time.monotonic() - started)))
 

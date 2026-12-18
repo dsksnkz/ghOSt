@@ -1,6 +1,6 @@
 # Icons
 
-ghOSt uses Google Material Symbols Outlined for its 63 system/control icon IDs,
+ghOSt uses Google Material Symbols Outlined for its 79 system/control icon IDs,
 plus the ghOSt ghost brand mark. Both folder IDs share one Material
 folder. Six weather variants use Google's lighter weight 200; other controls use
 regular 400, unfilled. Third-party application logos retain their own identities.

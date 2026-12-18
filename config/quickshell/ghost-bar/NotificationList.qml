@@ -109,9 +109,14 @@ Flickable {
                     width: 24
                     height: 24
                     radius: 8
-                    text: "×"
                     hint: "Dismiss notification"
                     onClicked: Notifications.dismiss(parent.modelData.key)
+                    SvgIcon {
+                        anchors.centerIn: parent
+                        width: 12
+                        height: 12
+                        name: "close"
+                    }
                 }
             }
         }

@@ -44,7 +44,7 @@ class FontTrialTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "settings.ini"
             path.write_text("[Settings]\ngtk-icon-theme-name=ghOSt-Folders\ngtk-cursor-theme-size=20\n")
-            TRIAL.ini_font(path, "Settings", {"gtk-font-name": "Adwaita Sans 10"})
+            TRIAL.ini_font(path, "Settings", {"gtk-font-name": "Google Sans 10"})
             result = configparser.ConfigParser()
             result.read(path)
             self.assertEqual(result["Settings"]["gtk-icon-theme-name"], "ghOSt-Folders")

@@ -201,20 +201,33 @@ Item {
                     height: 28
                     hint: "Wi-Fi"
                     onClicked: bar.open("network", this)
+                    HoverPlate {
+                        id: networkHover
+                        anchors.fill: parent
+                        hovered: parent.hovered
+                        pressed: parent.pressed
+                        active: Desk.panel === "network" && Desk.panelScreen === bar.screenName
+                    }
                     Rectangle {
+                        objectName: "rail-network-dot"
                         anchors.centerIn: parent
                         width: 26
                         height: 26
                         radius: 13
-                        color: "#d9d9d9"
+                        color: networkHover.lit ? "#ffffff" : "#d9d9d9"
+                        scale: networkHover.swell
                         // Lit while any link is up: Wi-Fi on, or a cable plugged in.
                         opacity: bar.networkLit ? 1 : 0
+                        Behavior on color {
+                            ColorAnimation { duration: Theme.reducedMotion ? 0 : 140 }
+                        }
                         Behavior on opacity {
                             NumberAnimation { duration: Theme.reducedMotion ? 0 : 140 }
                         }
                     }
                     SvgIcon {
                         id: networkIcon
+                        objectName: "rail-network-icon"
                         anchors.centerIn: parent
                         width: 16
                         height: 16
@@ -233,13 +246,25 @@ Item {
                     height: 28
                     hint: "Bluetooth"
                     onClicked: bar.open("bluetooth", this)
+                    HoverPlate {
+                        id: bluetoothHover
+                        anchors.fill: parent
+                        hovered: parent.hovered
+                        pressed: parent.pressed
+                        active: Desk.panel === "bluetooth" && Desk.panelScreen === bar.screenName
+                    }
                     Rectangle {
+                        objectName: "rail-bluetooth-dot"
                         anchors.centerIn: parent
                         width: 26
                         height: 26
                         radius: 13
-                        color: "#d9d9d9"
+                        color: bluetoothHover.lit ? "#ffffff" : "#d9d9d9"
+                        scale: bluetoothHover.swell
                         opacity: bar.fixtureMode || !!Desk.adapter?.enabled ? 1 : 0
+                        Behavior on color {
+                            ColorAnimation { duration: Theme.reducedMotion ? 0 : 140 }
+                        }
                         Behavior on opacity {
                             NumberAnimation { duration: Theme.reducedMotion ? 0 : 140 }
                         }
@@ -265,8 +290,16 @@ Item {
                     wheelEnabled: true
                     onClicked: bar.open("audio", this)
                     onScrolled: delta => Desk.setVolume(Desk.volume / 100 + delta / 120 * .05)
+                    HoverPlate {
+                        id: volumeHover
+                        anchors.fill: parent
+                        hovered: parent.hovered
+                        pressed: parent.pressed
+                        active: Desk.panel === "audio" && Desk.panelScreen === bar.screenName
+                    }
                     SvgIcon {
                         id: volumeIcon
+                        objectName: "rail-volume-icon"
                         anchors.centerIn: parent
                         width: 16
                         height: 16
@@ -287,6 +320,13 @@ Item {
                     hint: "Battery " + Desk.charge + "%"
                     onClicked: bar.open("battery", this)
                     readonly property bool charging: Desk.battery?.state === UPowerDeviceState.Charging || Desk.battery?.state === UPowerDeviceState.PendingCharge
+                    HoverPlate {
+                        id: batteryHover
+                        anchors.fill: parent
+                        hovered: parent.hovered
+                        pressed: parent.pressed
+                        active: Desk.panel === "battery" && Desk.panelScreen === bar.screenName
+                    }
                     // A horizontal battery with the level written inside it.
                     SvgIcon {
                         visible: batteryKey.charging
@@ -298,6 +338,7 @@ Item {
                     }
                     Rectangle {
                         id: batteryBody
+                        objectName: "rail-battery-body"
                         x: 10
                         y: 8
                         width: 26
@@ -352,8 +393,16 @@ Item {
                     height: 28
                     hint: "Power"
                     onClicked: bar.open("session", this)
+                    HoverPlate {
+                        id: powerHover
+                        anchors.fill: parent
+                        hovered: parent.hovered
+                        pressed: parent.pressed
+                        active: Desk.panel === "session" && Desk.panelScreen === bar.screenName
+                    }
                     SvgIcon {
                         id: powerIcon
+                        objectName: "rail-power-icon"
                         anchors.centerIn: parent
                         width: 16
                         height: 16

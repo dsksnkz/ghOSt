@@ -31,6 +31,32 @@ Item {
             item.launch(item.results.find(e => e.id === value));
         return item.status();
     }
+    function clipboardAction(action, value) {
+        const item = pageLoader.item;
+        if (popup.page !== "clipboard" || !item)
+            return "";
+        if (action === "query")
+            item.query = value;
+        if (action === "search")
+            item.openSearch();
+        if (action === "close-search")
+            item.closeSearch();
+        if (action === "pins")
+            item.togglePinsView();
+        if (action === "move")
+            item.move(Number(value));
+        if (action === "select") {
+            item.currentIndex = Number(value);
+            item.ensureVisible(item.currentIndex);
+        }
+        if (action === "copy")
+            item.copySelected();
+        if (action === "delete")
+            item.deleteSelected();
+        if (action === "pin")
+            item.togglePinSelected();
+        return item.status ? item.status() : "";
+    }
     function performanceStatus() {
         if (pageLoader.item?.status)
             return pageLoader.item.status();
@@ -50,8 +76,6 @@ Item {
             return "";
         if (action === "reveal")
             item.beginReveal();
-        if (action === "month")
-            item.monthStep(Number(value));
         if (action === "reduced")
             Theme.reducedMotion = value === "true";
         if (action === "weather" && previewMode)
@@ -60,14 +84,20 @@ Item {
                 temperature: 15,
                 days: []
             };
-        if (action === "level" && previewMode)
+        if (action === "level" && previewMode) {
+            const level = Number(value) / 100;
             item.readings = {
                 cpu: Number(value),
                 gpu: Number(value),
                 memory: Number(value),
+                memoryUsed: level * 16 * 1073741824,
+                memoryTotal: 16 * 1073741824,
+                storageUsed: level * 512 * 1073741824,
+                storageTotal: 512 * 1073741824,
                 processor: 2100,
                 maximum: 4500
             };
+        }
         if (action === "clock" && previewMode)
             item.clockMetric = value === "true";
         if (action === "action" && previewMode)
@@ -83,8 +113,10 @@ Item {
     // Calendar and media draw their own header inside the page.
     // The Wi-Fi, Bluetooth and battery menus draw their own header too, on the usual panel frame.
     readonly property bool menuPage: popup.page === "network" || popup.page === "bluetooth" || popup.page === "battery" || popup.page === "context"
-    readonly property bool ownHeader: popup.page === "calendar" || popup.page === "media" || menuPage
-    implicitHeight: popup.page === "launcher" ? 328 : body.implicitHeight + (ownHeader ? 0 : 46)
+    readonly property bool ownHeader: popup.page === "calendar" || popup.page === "media" || popup.page === "clipboard" || menuPage
+    // Launcher reports its own collapsed/expanded height (search bar only
+    // until a query reveals results); add the 16px frame padding around it.
+    implicitHeight: popup.page === "launcher" ? (pageLoader.item ? pageLoader.item.implicitHeight : 44) + 32 : body.implicitHeight + (ownHeader ? 0 : 46)
     focus: true
     Keys.onEscapePressed: {
         if (popup.page === "calendar" && pageLoader.item?.actionPage)
@@ -94,12 +126,12 @@ Item {
         else
             Desk.close();
     }
-    // Launcher and media travel as full-size windows; other popups retain their motion.
-    readonly property bool slides: popup.page === "launcher" || popup.page === "media"
+    // Media travels as a full-size window; every other popup, including the
+    // launcher and clipboard, fades in place with no directional travel.
+    readonly property bool slides: popup.page === "media"
     opacity: slides ? 1 : popup.reveal
-    // Popups only slide; nothing grows or shrinks.
     transform: Translate {
-        y: content.slides ? Motion.slideOffset(popup.page, popup.reveal, content.height) : (popup.page === "calendar" ? -24 : -8) * (1 - popup.reveal)
+        y: content.slides ? Motion.slideOffset(popup.page, popup.reveal, content.height) : (popup.page === "calendar" ? -24 : popup.page === "launcher" || popup.page === "clipboard" ? 0 : -8) * (1 - popup.reveal)
     }
     Material {
         visible: !content.ownHeader && popup.page !== "launcher"
@@ -117,7 +149,7 @@ Item {
         border.color: "#252525"
     }
     G2Surface {
-        visible: popup.page === "launcher"
+        visible: popup.page === "launcher" || popup.page === "clipboard"
         anchors.fill: parent
         color: "#191919"
         radius: 22
@@ -209,10 +241,11 @@ Item {
                     calendar: calendarPage,
                     media: mediaPage,
                     battery: batteryPage,
-                    context: contextPage
+                    context: contextPage,
+                    clipboard: clipboardPage
                 })[popup.page] || null
             onLoaded: {
-                if (popup.page !== "calendar" && popup.page !== "launcher")
+                if (popup.page !== "calendar" && popup.page !== "launcher" && popup.page !== "clipboard")
                     pageEntrance.restart();
                 else
                     pageLoader.opacity = 1;
@@ -251,6 +284,18 @@ Item {
     Component {
         id: launcherPage
         Launcher {
+            previewMode: content.previewMode
+            onCloseRequested: {
+                if (content.previewMode)
+                    popup.opened = false;
+                else
+                    Desk.close();
+            }
+        }
+    }
+    Component {
+        id: clipboardPage
+        ClipboardPanel {
             previewMode: content.previewMode
             onCloseRequested: {
                 if (content.previewMode)
@@ -321,7 +366,8 @@ Item {
                 }
                 Action {
                     width: (body.width - 8) / 2
-                    text: "Audio settings ↗"
+                    text: "Audio settings"
+                    icon: "open-in-new"
                     onClicked: Desk.launch(["pavucontrol"])
                 }
             }

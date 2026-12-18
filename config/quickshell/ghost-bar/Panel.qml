@@ -36,15 +36,25 @@ PanelWindow {
     }
     Component.onCompleted: syncPanel()
     readonly property real factor: Theme.scaleFor(screen)
-    margins.top: Math.round(Motion.topMargin(page, reveal, implicitHeight) * factor)
-    margins.left: page === "calendar" || page === "launcher" ? Math.round((screen.width - implicitWidth) / 2) : Math.round(Math.max(6, Math.min(screen.width - implicitWidth - 6, Desk.panelX)))
-    implicitWidth: Math.round(Math.min(page === "launcher" ? 560 : page === "media" ? 420 : page === "network" || page === "bluetooth" || page === "battery" ? 430 : page === "context" ? 220 : 392, (screen.width - 12) / factor) * factor)
+    margins.top: {
+        if (page === "launcher") {
+            // The closed bar (44 + 32 padding) is centred vertically; results
+            // extend the window downward while the search bar stays put.
+            const centered = Math.round((screen.height - 76 * factor) / 2);
+            return Math.max(6, Math.min(centered, screen.height - implicitHeight - 6));
+        }
+        if (page === "clipboard")
+            return Math.max(6, Math.round((screen.height - implicitHeight) / 2));
+        return Math.round(Motion.topMargin(page, reveal, implicitHeight) * factor);
+    }
+    margins.left: page === "calendar" || page === "launcher" || page === "clipboard" ? Math.round((screen.width - implicitWidth) / 2) : Math.round(Math.max(6, Math.min(screen.width - implicitWidth - 6, Desk.panelX)))
+    implicitWidth: Math.round(Math.min(page === "launcher" ? 560 : page === "clipboard" ? 620 : page === "media" ? 420 : page === "network" || page === "bluetooth" || page === "battery" ? 430 : page === "context" ? 220 : 392, (screen.width - 12) / factor) * factor)
     implicitHeight: Math.ceil((content.implicitHeight + Motion.windowLead(page)) * factor)
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "ghost-panel"
-    // Sliding popups emerge beneath the rail; other popups keep their layer.
-    WlrLayershell.layer: page === "launcher" || page === "media" ? WlrLayer.Top : WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: !opened ? WlrKeyboardFocus.None : page === "launcher" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
+    // Media stays beneath the rail; Spotlight-style panels sit above everything.
+    WlrLayershell.layer: page === "media" ? WlrLayer.Top : WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: !opened ? WlrKeyboardFocus.None : page === "launcher" || page === "clipboard" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
     color: "transparent"
     visible: opened || reveal > 0.001
 
@@ -97,7 +107,7 @@ PanelWindow {
         NumberAnimation {
             duration: Motion.duration(panelWindow.page, Theme.reducedMotion, Theme.panel)
             // Quicker finish without the launcher's previous long easing tail.
-            easing.type: panelWindow.page === "launcher" ? Easing.OutQuad : Easing.OutCubic
+            easing.type: panelWindow.page === "launcher" || panelWindow.page === "clipboard" ? Easing.OutQuad : Easing.OutCubic
         }
     }
 }

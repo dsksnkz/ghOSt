@@ -6,13 +6,13 @@ They use its Lua `hl` API, not legacy `.conf` syntax.
 
 | File | Purpose |
 | --- | --- |
-| [ghost-rules.lua](../config/hypr/ghost-rules.lua) | Settings/Intro floating geometry, QML-owned layer animation and floating clipse terminal |
-| [ghost-autostart.lua](../config/hypr/ghost-autostart.lua) | Start the installed ghOSt wrapper once; optional wallpaper/clipboard helpers |
+| [ghost-rules.lua](../config/hypr/ghost-rules.lua) | Settings/Intro floating geometry and QML-owned layer animation |
+| [ghost-autostart.lua](../config/hypr/ghost-autostart.lua) | Start the installed ghOSt wrapper once; optional wallpaper helper |
 | [ghost-controls.lua](../config/hypr/ghost-controls.lua) | Settings, screenshot, audio and brightness shortcuts |
-| [ghost-migration.lua](../config/hypr/ghost-migration.lua) | Launcher, reload, Settings pages, Zed, clipse and workspace shortcuts |
+| [ghost-migration.lua](../config/hypr/ghost-migration.lua) | Launcher, clipboard, reload, Settings pages, Zed and workspace shortcuts |
 | [ghost-recovery.lua](../config/hypr/ghost-recovery.lua) | Lets `ghost lock` take over the session lock after a lock client crash |
 | [ghost-settings.lua](../config/hypr/ghost-settings.lua) | Gaps, rounding, opacity, blur and input; the installer loads it only for a config without ghOSt shortcuts |
-| [ghost-keys.lua](../config/hypr/ghost-keys.lua) | All ghOSt shortcuts, wallpaper and clipboard startup; the installer loads it only for a config without ghOSt shortcuts |
+| [ghost-keys.lua](../config/hypr/ghost-keys.lua) | All ghOSt shortcuts, wallpaper and cliphist watcher startup; the installer loads it only for a config without ghOSt shortcuts |
 | [ghost-lock.lua](../config/hypr/ghost-lock.lua) | Existing Super+L/power-key route to ghOSt lock; no lock is executed when loading |
 
 ## Load deliberately
@@ -35,19 +35,20 @@ If not already started elsewhere, the optional helpers can be enabled before
 loading the autostart module:
 
 ```lua
-ghostAutostart = { wallpaperDaemon = true, clipboardListener = true }
+ghostAutostart = { wallpaperDaemon = true }
 ```
 
-They require existing `awww` and `clipse` installations. The default starts only
+It requires an existing `awww` installation. The default starts only
 the ghOSt wrapper created by `install.sh --activate`; it does not change the
 wallpaper, stop another shell or enable user services.
 
 Shortcut modules are optional. Replace existing matching combinations rather
 than loading duplicate bindings. The supplied routes preserve the inspected live
-keys: Super+Space launcher, Super+I Settings, Super+A Zed, Super+V clipse,
+keys: Super+Space launcher, Super+I Settings, Super+A Zed, Super+V clipboard,
 Super+B wallpaper, Super+N network Settings, Super+R/H Info, Super+M reload,
 Super+number workspaces, Super+Shift+number move to workspace, Super+scroll
-workspace wheel, screenshot/media/brightness keys and Super+L lock.
+and Ctrl+Super+Left/Right stepping through workspaces the same way,
+screenshot/media/brightness keys and Super+L lock.
 The snippets do not install applications or execute session actions as tests.
 
 ## Intentionally not exported

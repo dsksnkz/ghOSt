@@ -85,7 +85,7 @@ Singleton {
         switcherScreen = "";
     }
     function toggle(name, screenName, x, center) {
-        if (!["launcher", "audio", "calendar", "network", "bluetooth", "battery", "media", "session", "context"].includes(name))
+        if (!["launcher", "audio", "calendar", "network", "bluetooth", "battery", "media", "session", "context", "clipboard"].includes(name))
             return;
         if (panel === name && panelScreen === screenName) {
             close();

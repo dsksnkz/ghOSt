@@ -13,9 +13,9 @@
 
 ## The shell
 
-**Top bar.** Desktops on the left, the clock in the middle, and Wi-Fi, Bluetooth, volume, battery and power on the right. The current track and a small spectrum show while music plays.
+**Top bar.** Desktops on the left, the clock in the middle, and Wi-Fi, Bluetooth, volume, battery and power on the right. The current track and a small spectrum show while music plays. The desktop counter turns like a drum of numbers, or becomes one dot per desktop with a drop of light flowing to the next one; pick either under Settings → Accessibility → Desktop switcher. Right-hand icons answer the pointer with a flat macOS-style plate that settles in, presses down and stays lit while its menu is open.
 
-**Calendar.** Click the clock for the date, the weather, GPU, CPU and memory, and the month.
+**Calendar.** Click the clock for the date, the weather, memory, storage and CPU meters, Wi-Fi, Bluetooth and battery summaries, and a sound panel with output and microphone levels, device switching and EasyEffects bypass and presets.
 
 **Menus.** Each top bar icon opens its own menu.
 

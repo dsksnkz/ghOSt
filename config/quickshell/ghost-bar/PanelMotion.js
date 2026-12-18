@@ -1,25 +1,26 @@
-// Launcher and media keep a still window under the rail and slide only their
-// content, so the compositor never repositions the surface mid-animation.
+// Media keeps a still window under the rail and slides only its content, so
+// the compositor never repositions the surface mid-animation. Launcher and
+// clipboard fade in place without directional motion.
 var railGap = 54;
 
 function duration(page, reducedMotion, standardDuration) {
-    return reducedMotion ? 0 : page === "launcher" ? 150 : standardDuration;
+    return reducedMotion ? 0 : page === "launcher" || page === "clipboard" ? 150 : standardDuration;
 }
 
 function topMargin(page, reveal, height) {
-    if (page === "launcher" || page === "media")
+    if (page === "launcher" || page === "media" || page === "clipboard")
         return 0;
     return page === "calendar" ? 68 : railGap;
 }
 
 // Extra window height above the content for pages that slide inside the window.
 function windowLead(page) {
-    return page === "launcher" || page === "media" ? railGap : 0;
+    return page === "media" ? railGap : 0;
 }
 
 // Fractional content offset inside the still window: hidden above at 0, resting at 1.
 function slideOffset(page, reveal, height) {
-    if (page !== "launcher" && page !== "media")
+    if (page !== "media")
         return 0;
     return -(height + railGap) * (1 - reveal);
 }

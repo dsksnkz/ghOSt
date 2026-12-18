@@ -6,8 +6,8 @@ in the repository, verify them, then copy only the affected files.
 
 ## Main responsibilities
 
-`Theme.qml` owns the current UI family and emphasis-weight tokens. The temporary
-sans-serif trial also uses `scripts/desktop_font_trial.py` for opt-in local desktop
+`Theme.qml` owns the current UI family and emphasis-weight tokens. The Google Sans
+desktop trial uses `scripts/desktop_font_trial.py` for opt-in local desktop
 defaults and guarded restore; it does not modify terminal/code fonts.
 
 Portable Hyprland integration snippets live in `config/hypr/ghost-*.lua`.
@@ -24,7 +24,11 @@ avoidance. The historical `config/hypr/hyprland.lua` is not a deployment templat
 | Settings navigation | `SettingsNavigation.js` | Stable page IDs, names, icons, grouping and pure layout calculations |
 | Settings pages | `SettingsPanel.qml`, `Settings.qml`, `settings_backend.py` | Page controls, bounded state refresh, and explicit system actions |
 | Wallpaper browsing | `WallpaperPicker.qml` | Dark image/folder browser, bounded thumbnails and selection preview; only confirmation emits an apply request |
-| Calendar/menus/rail | `CalendarPanel.qml`, `CalendarWindow.qml`, `NetworkMenu.qml`, `BluetoothMenu.qml`, `Rail.qml` | Their corresponding surfaces; shared icons and corner components stay separate |
+| Calendar/menus/rail | `CalendarPanel.qml`, `CalendarWindow.qml`, `SoundPanel.qml`, `NetworkMenu.qml`, `BluetoothMenu.qml`, `Rail.qml` | Their corresponding surfaces; shared icons and corner components stay separate |
+| Calendar systems | `CalendarPanel.qml`, `metrics.py` | Middle column: Wi-Fi, Bluetooth and battery service rows, then memory, storage and CPU meters with captions |
+| Calendar sound | `SoundPanel.qml` | Right column: PipeWire output/microphone levels, mute keys, device cycling, and EasyEffects bypass/preset control with a fixture mode for previews |
+| Rail hover | `HoverPlate.qml`, `Rail.qml` | Flat macOS-style hover plate on the right-hand keys: one spring for fade and scale, a press squash, and a plate that stays lit while its panel is open |
+| Desktop indicator | `Workspaces.qml`, `WorkspaceWheel.js` | Rail desktop counter in both styles; the ring, projection and drop geometry stay in the JS module |
 | Lock | `lock.qml`, `lock/` | Session lock/authentication ownership separated from visual scene components |
 | SDDM theme | `config/sddm/ghost/` | Standalone login greeter, not installed by ghOSt; see [sddm.md](sddm.md) |
 
@@ -49,6 +53,10 @@ QT_QUICK_BACKEND=software python3 scripts/verify_input.py
 QT_QUICK_BACKEND=software python3 scripts/verify_surface_compile.py
 python3 scripts/verify_wallpaper_picker.py
 python3 scripts/verify_launcher_motion.py
+python3 scripts/verify_workspace_pills.py
+python3 scripts/verify_rail_hover.py
+python3 scripts/verify_calendar_system.py
+python3 scripts/verify_calendar_sound.py
 python3 scripts/verify_sddm_theme.py
 ```
 

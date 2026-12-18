@@ -72,8 +72,8 @@ ShellRoot {
                     controller.page = "settings";
                 }
                 x: frame.width / 2 - width / 2
-                y: controller.page === "calendar" ? 68 : 54
-                width: controller.page === "calendar" ? Theme.calendarWidth(frame.width, frame.height) : 392
+                y: controller.page === "calendar" ? 68 : controller.page === "clipboard" ? Math.max(0, (frame.height - panel.height) / 2) : controller.page === "launcher" ? Math.max(0, (frame.height - 76) / 2) : 54
+                width: controller.page === "calendar" ? Theme.calendarWidth(frame.width, frame.height) : controller.page === "clipboard" ? 620 : controller.page === "launcher" ? 560 : 392
                 height: implicitHeight
                 visible: !["rail", "icons", "settings", "notification"].includes(controller.page)
                 popup: QtObject {
@@ -305,6 +305,9 @@ ShellRoot {
             }
             function launcher(action: string, value: string): string {
                 return panel.launcherAction(action, value);
+            }
+            function clipboard(action: string, value: string): string {
+                return panel.clipboardAction(action, value);
             }
             function capture(path: string): void {
                 frame.grabToImage(result => {

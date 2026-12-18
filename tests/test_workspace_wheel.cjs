@@ -23,4 +23,52 @@ for(let offset=-1.45;offset<=1.45;offset+=.01) {
 }
 assert.notEqual(geometry.project(.5).rotation,0);
 assert.notEqual(geometry.project(.5).y,5);
-console.log('PASS: workspace eligibility, directed wraparound, measured settled positions and bounded cylindrical projection');
+// Pills: fixed dots around one centre; the drop travels between neighbours.
+const dots=geometry.pills(5,20,49.5);
+assert.equal(dots.length,5);
+assert.ok(Math.abs(dots[2]-49.5)<1e-9);
+assert.ok(Math.abs(dots[1]-dots[0]-20)<1e-9);
+assert.ok(Math.abs(dots[4]-(49.5+2*20))<1e-9);
+const settled=geometry.drop(2,5,20,49.5,6,1);
+assert.equal(settled.nearest,2);
+assert.equal(settled.tail,null);
+assert.equal(settled.bridge,null);
+assert.equal(settled.wrap,false);
+assert.ok(Math.abs(settled.head.x-dots[2])<1e-9);
+assert.ok(Math.abs(settled.head.rx-6)<1e-9&&Math.abs(settled.head.ry-6)<1e-9);
+// Mid-step: the head stretches along travel, the tail holds the dot it left and
+// the waist between them pinches.
+const half=geometry.drop(2.5,5,20,49.5,6,1);
+assert.ok(Math.abs(half.head.x-(dots[2]+10))<1e-9);
+assert.ok(half.head.rx>6&&half.head.ry>=6);
+assert.ok(half.tail&&Math.abs(half.tail.x-dots[2])<1e-9);
+assert.ok(half.bridge&&half.bridge.waist<half.tail.r&&half.bridge.waist<half.head.ry);
+assert.ok(half.head.ry>geometry.drop(2.9,5,20,49.5,6,1).head.ry);
+// A step back is the exact mirror of a step forward.
+for(const t of [.05,.2,.5,.75,.95]) {
+    const forward=geometry.drop(2+t,5,20,49.5,6,1);
+    const back=geometry.drop(3-t,5,20,49.5,6,-1);
+    assert.ok(Math.abs((forward.head.x-59.5)+(back.head.x-59.5))<1e-9);
+    assert.ok(Math.abs(forward.head.rx-back.head.rx)<1e-9&&Math.abs(forward.head.ry-back.head.ry)<1e-9);
+    assert.ok((forward.tail===null)===(back.tail===null));
+    if(forward.tail) {
+        assert.ok(Math.abs((forward.tail.x-59.5)+(back.tail.x-59.5))<1e-9);
+        assert.ok(Math.abs(forward.tail.r-back.tail.r)<1e-9);
+        assert.ok(Math.abs(forward.bridge.waist-back.bridge.waist)<1e-9);
+    }
+}
+// The drop lands whole and pinches off completely.
+const landing=geometry.drop(2.999,5,20,49.5,6,1);
+assert.ok(landing.tail===null||landing.bridge===null);
+assert.ok(landing.head.rx<6.02&&landing.head.ry<6.02);
+assert.ok(landing.head.rx>5.9);
+// A ring wrap leaves the last dot and lands on the first; it never crosses the row.
+const wrapOut=geometry.drop(4.25,5,20,49.5,6,1);
+assert.equal(wrapOut.wrap,true);
+assert.ok(Math.abs(wrapOut.head.x-dots[4])<1e-9&&wrapOut.head.rx<6);
+const wrapIn=geometry.drop(4.75,5,20,49.5,6,1);
+assert.ok(Math.abs(wrapIn.head.x-dots[0])<1e-9&&wrapIn.head.rx>0&&wrapIn.head.rx<6);
+assert.equal(geometry.drop(4.5,5,20,49.5,6,1).head.rx,0);
+assert.deepEqual(geometry.drop(4.75,5,20,49.5,6,-1).head.x,geometry.drop(4.75,5,20,49.5,6,1).head.x);
+assert.deepEqual(geometry.drop(1,0,20,49.5,6,1),{nearest:0,dots:[],head:null,tail:null,bridge:null,wrap:false});
+console.log('PASS: workspace eligibility, directed wraparound, measured settled positions, bounded cylindrical projection and mirrored drop geometry');

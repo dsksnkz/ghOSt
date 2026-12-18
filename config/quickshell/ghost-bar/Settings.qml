@@ -16,6 +16,7 @@ Singleton {
             preferences: {
                 reducedMotion: false,
                 usageTracking: false,
+                workspaceStyle: "numbers",
                 widgets: {}
             }
         })

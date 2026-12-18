@@ -21,7 +21,7 @@ def call(*args):
 call('page', 'desktop')
 state = json.loads(call('polish'))
 assert state['railFonts'], 'No rendered rail labels inspected'
-assert all(label['family'] == 'Adwaita Sans'
+assert all(label['family'] == 'Google Sans'
            for label in state['railFonts']), state['railFonts']
 actions = {button['hint']: button for button in state['panelControls']}
 for name in ('Applications', 'Settings', 'Power'):

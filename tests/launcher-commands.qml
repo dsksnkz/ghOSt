@@ -55,9 +55,18 @@ ShellRoot {
                 compare(launcher.lastRequest, "");
                 wait(250);
                 const list = findChild(launcher, "launcher-list");
-                const outline = findChild(launcher, "launcher-selection");
                 verify(launcher.results.length > 1);
+                verify(!launcher.resultsVisible);
+                verify(!list.visible);
+                compare(launcher.implicitHeight, launcher.searchHeight);
                 launcher.focusSearch();
+                keyClick(Qt.Key_Down);
+                verify(!launcher.resultsVisible);
+                launcher.query = "a";
+                verify(launcher.resultsVisible);
+                wait(250);
+                const outline = findChild(launcher, "launcher-selection");
+                verify(outline !== null);
                 keyClick(Qt.Key_Down);
                 compare(list.currentIndex, 1);
                 wait(70);
@@ -68,7 +77,7 @@ ShellRoot {
                 compare(outline.color, "#00000000");
                 compare(outline.border.width, 1);
                 compare(list.height, 4 * 48 + 3 * 8);
-                verify(launcher.height - list.y - list.height >= 16);
+                compare(launcher.implicitHeight, launcher.searchHeight + launcher.resultsGap + list.height);
                 if (directory) {
                     saved = false;
                     test.grabToImage(result => saved = result.saveToFile(directory + "/four-apps.png"));

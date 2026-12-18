@@ -20,6 +20,22 @@
     "category": "Connections"
   },
   {
+    "name": "speaker",
+    "category": "Connections"
+  },
+  {
+    "name": "headphones",
+    "category": "Connections"
+  },
+  {
+    "name": "phone",
+    "category": "Connections"
+  },
+  {
+    "name": "computer",
+    "category": "Connections"
+  },
+  {
     "name": "display",
     "category": "System"
   },
@@ -38,6 +54,14 @@
   {
     "name": "microphone",
     "category": "System"
+  },
+  {
+    "name": "microphone-off",
+    "category": "System"
+  },
+  {
+    "name": "graphic-eq",
+    "category": "Media"
   },
   {
     "name": "notifications",
@@ -164,11 +188,27 @@
     "category": "Actions"
   },
   {
+    "name": "arrow-up",
+    "category": "Connections"
+  },
+  {
+    "name": "arrow-down",
+    "category": "Connections"
+  },
+  {
+    "name": "signal",
+    "category": "Connections"
+  },
+  {
     "name": "menu",
     "category": "Actions"
   },
   {
     "name": "pin",
+    "category": "Actions"
+  },
+  {
+    "name": "open-in-new",
     "category": "Actions"
   },
   {
@@ -246,6 +286,18 @@
   {
     "name": "snow",
     "category": "Weather"
+  },
+  {
+    "name": "return",
+    "category": "Actions"
+  },
+  {
+    "name": "backspace",
+    "category": "Actions"
+  },
+  {
+    "name": "arrow-forward",
+    "category": "Actions"
   },
   {
     "name": "dot",

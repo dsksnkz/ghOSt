@@ -10,23 +10,36 @@ Item {
     property alias query: search.text
     property string lastRequest: ""
     // Shared geometry keeps scrolling, row rendering and the outline aligned.
+    readonly property int searchHeight: 44
+    readonly property int resultsGap: 12
     readonly property int rowHeight: 48
     readonly property int rowGap: 8
     readonly property int rowStride: rowHeight + rowGap
+    readonly property int maxRows: 4
+    readonly property int emptyHeight: 48
     readonly property int appIconSize: 32
-    readonly property int bottomMargin: 16
     readonly property int motionDuration: 220
     readonly property var motionCurve: [0.2, 0.75, 0.25, 1, 1, 1]
     readonly property var pins: Search.readPins(preferences.pinnedIds)
     readonly property var searchCatalogue: Search.prepare(DesktopEntries.applications.values)
     readonly property bool commandMode: Search.commandMode(query)
+    // Spotlight behaviour: opening shows only the bar; results expand below
+    // once the query has content. Nothing is listed on an empty query.
+    readonly property bool resultsVisible: query.trim().length > 0
     readonly property var results: {
         if (!commandMode)
             return Search.rankedPrepared(searchCatalogue, query, pins);
         const entry = Search.commandEntry(query);
         return entry ? [entry] : [];
     }
-    implicitHeight: 296
+    readonly property int resultsHeight: results.length ? Math.min(results.length, maxRows) * rowStride - rowGap : emptyHeight
+    implicitHeight: searchHeight + (resultsVisible ? resultsGap + resultsHeight : 0)
+    Behavior on implicitHeight {
+        NumberAnimation {
+            duration: Theme.reducedMotion ? 0 : 150
+            easing.type: Easing.OutCubic
+        }
+    }
     signal closeRequested
     function navigateKey(event) {
         if (event.key === Qt.Key_Escape) {
@@ -72,13 +85,8 @@ Item {
 
         return Math.max(list.originY, Math.min(maximumOffset, targetOffset));
     }
-    function listViewportHeight(availableHeight) {
-        const usableHeight = availableHeight - bottomMargin;
-        const wholeRows = Math.floor((usableHeight + rowGap) / rowStride);
-        return Math.max(rowHeight, wholeRows * rowStride - rowGap);
-    }
     function move(delta) {
-        if (!results.length)
+        if (!resultsVisible || !results.length)
             return;
 
         list.currentIndex = Math.max(0, Math.min(results.length - 1, list.currentIndex + delta));
@@ -103,7 +111,7 @@ Item {
         preferences.pinnedIds = JSON.stringify(nextPins);
     }
     function launch(entry) {
-        if (!entry)
+        if (!entry || !resultsVisible)
             return;
         lastRequest = entry.id;
         if (previewMode)
@@ -117,6 +125,7 @@ Item {
     function status() {
         return JSON.stringify({
             query,
+            visible: resultsVisible,
             count: results.length,
             selected: results[list.currentIndex]?.id || "",
             pins,
@@ -140,7 +149,7 @@ Item {
     }
     G2Surface {
         width: parent.width
-        height: 44
+        height: launcher.searchHeight
         radius: 16
         smoothing: 0.6
         color: "#252525"
@@ -176,11 +185,11 @@ Item {
     ListView {
         id: list
         objectName: "launcher-list"
-        y: 56
+        y: launcher.searchHeight + launcher.resultsGap
         width: parent.width
-        // Whole rows only: preserve a bottom breathing margin rather than
-        // showing a cropped fifth icon beneath the four visible results.
-        height: launcher.listViewportHeight(parent.height - y)
+        // Whole rows only, up to maxRows; the panel grows down with the bar.
+        height: launcher.results.length ? Math.min(launcher.results.length, launcher.maxRows) * launcher.rowStride - launcher.rowGap : launcher.emptyHeight
+        visible: launcher.resultsVisible
         clip: true
         spacing: launcher.rowGap
         model: launcher.results
@@ -279,7 +288,7 @@ Item {
         }
         Label {
             anchors.centerIn: parent
-            visible: !launcher.results.length
+            visible: launcher.resultsVisible && !launcher.results.length
             text: launcher.commandMode ? "Enter a command after >" : "No matching applications"
             color: Theme.muted
         }

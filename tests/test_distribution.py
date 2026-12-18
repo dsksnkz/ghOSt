@@ -99,12 +99,14 @@ class DistributionTests(unittest.TestCase):
         calls, _ = self.run_package_step(("yay",))
         pacman = next(line for line in calls.splitlines() if line.startswith("sudo pacman"))
         self.assertNotIn("crunchycleaner", pacman)
-        self.assertIn("yay -S --needed crunchycleaner-bin clipse", calls)
+        self.assertIn("yay -S --needed crunchycleaner-bin", calls)
+        self.assertNotIn("clipse", calls)
 
     def test_aur_packages_are_listed_without_a_helper(self):
         calls, output = self.run_package_step(())
         self.assertNotIn("crunchycleaner", calls)
-        self.assertIn("Install these from the AUR: crunchycleaner-bin clipse", output)
+        self.assertIn("Install these from the AUR: crunchycleaner-bin", output)
+        self.assertNotIn("clipse", output)
 
     def activate(self, root, home):
         bin_dir = root / "bin"
@@ -173,8 +175,9 @@ class DistributionTests(unittest.TestCase):
             keys = (home / ".config/hypr/ghost-keys.lua").read_text()
             self.assertIn("ghost-settings.lua", main.read_text())
             look = (home / ".config/hypr/ghost-settings.lua").read_text()
-            for setting in ("border_size = 0", "gaps_out = 6", "rounding = 12", "ghost-clipse"):
+            for setting in ("border_size = 0", "gaps_out = 6", "rounding = 12"):
                 self.assertIn(setting, look)
+            self.assertNotIn("ghost-clipse", look)
             self.assertNotIn("fcitx", look)
             for key in ("SUPER + W", "SUPER + Q", "SUPER + S", "SUPER + E", "SUPER + F", "SUPER + SHIFT + M"):
                 self.assertIn(key, keys)

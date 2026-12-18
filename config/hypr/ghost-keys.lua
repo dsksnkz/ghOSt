@@ -3,6 +3,8 @@
 local home = assert(os.getenv("HOME"), "HOME is required")
 local ghost = home .. "/.local/bin/ghost"
 local bar = "quickshell ipc -c ghost-bar call bar "
+local config = os.getenv("XDG_CONFIG_HOME") or (home .. "/.config")
+local scroll = "python3 " .. string.format("%q", config .. "/quickshell/ghost-bar/workspace_scroll.py")
 
 local function bind(key, action, options)
     pcall(hl.unbind, key)
@@ -17,7 +19,7 @@ run("SUPER + W", "kitty --start-as=normal")
 run("SUPER + S", "firefox")
 run("SUPER + E", "[float; size 1200 720; center] nautilus -w")
 run("SUPER + A", "zeditor")
-run("SUPER + V", "kitty --start-as=normal --class clipse -e clipse")
+run("SUPER + V", bar .. "toggle clipboard")
 
 -- Shell
 run("SUPER + Space", bar .. "toggle launcher")
@@ -38,8 +40,9 @@ bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
 bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
 for key, direction in pairs({ Left = "left", Right = "right", Up = "up", Down = "down" }) do
     bind("SUPER + " .. key, hl.dsp.focus({ direction = direction }))
-    bind("SUPER + CTRL + " .. key, hl.dsp.window.move({ direction = direction:sub(1, 1) }))
 end
+bind("SUPER + CTRL + Up", hl.dsp.window.move({ direction = "u" }))
+bind("SUPER + CTRL + Down", hl.dsp.window.move({ direction = "d" }))
 for key, delta in pairs({ Left = { -50, 0 }, Right = { 50, 0 }, Up = { 0, -50 }, Down = { 0, 50 } }) do
     bind("SUPER + SHIFT + " .. key, hl.dsp.window.resize({ x = delta[1], y = delta[2], relative = true }), { repeating = true })
 end
@@ -50,6 +53,8 @@ for workspace = 1, 10 do
     bind("SUPER + " .. key, hl.dsp.focus({ workspace = workspace }))
     bind("SUPER + SHIFT + " .. key, hl.dsp.window.move({ workspace = workspace }))
 end
+run("SUPER + CTRL + Left", scroll .. " -1")
+run("SUPER + CTRL + Right", scroll .. " 1")
 bind("SUPER + F", hl.dsp.workspace.toggle_special("ai"))
 bind("SUPER + G", hl.dsp.workspace.toggle_special("music"))
 bind("SUPER + SHIFT + F", hl.dsp.window.move({ workspace = "special:ai" }))
@@ -78,6 +83,5 @@ hl.on("hyprland.start", function()
     hl.exec_cmd(ghost .. " wallpaper")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
-    hl.exec_cmd("clipse -listen")
     hl.exec_cmd(ghost .. " intro")
 end)

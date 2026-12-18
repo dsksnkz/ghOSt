@@ -21,6 +21,38 @@ Item {
     property int inputDirection: 0
     property real scrollRemainder: 0
     property bool ready: false
+    // Two styles share one ring and one animation: the drum of numbers, or a row of
+    // dots with a drop of light that flows between them.
+    readonly property string style: Settings.state.preferences?.workspaceStyle ?? "numbers"
+    readonly property bool pills: style === "pills"
+    readonly property real pillRadius: Math.min(6, pillPitch * .38)
+    // Wider rings tighten the pitch so every desktop still fits the rail slot.
+    readonly property real pillPitch: workspaceRing.length > 1 ? Math.min(20, 96 / (workspaceRing.length - 1)) : 20
+    readonly property real pillCentreX: 49.5
+    // The rail's own centre line, not the taller wheel box the numbers use.
+    readonly property real pillCentreY: 14.5
+    property int hovered: -1
+    // Which way the last step ran, so a step back mirrors a step forward.
+    property int travel: 1
+    // Set on landing: the drop flattens for a moment before it settles.
+    property real settle: 0
+    onPillsChanged: hovered = -1
+    // The whole slot is a hit target: the nearest dot takes the click.
+    function pillAt(x) {
+        const count = workspaceRing.length;
+        if (!count)
+            return -1;
+        const positions = Geometry.pills(count, pillPitch, pillCentreX);
+        let best = -1, nearest = pillPitch;
+        for (let i = 0; i < count; i++) {
+            const distance = Math.abs(x - positions[i]);
+            if (distance <= nearest) {
+                nearest = distance;
+                best = i;
+            }
+        }
+        return best;
+    }
     function reset() {
         rotation.stop();
         targetIndex = workspaceRing.indexOf(current);
@@ -29,9 +61,16 @@ Item {
     function move() {
         if (!ready)
             return;
+        const count = workspaceRing.length;
+        const from = Geometry.modulo(targetIndex, count);
         const next = workspaceRing.indexOf(current);
-        const delta = Geometry.distance(Geometry.modulo(targetIndex, workspaceRing.length), next, workspaceRing.length, inputDirection);
+        // Dots do not wrap on screen: a chosen dot travels straight down the row. A
+        // scroll still steps through the ring, so leaving an end crosses over.
+        const delta = !pills || inputDirection ? Geometry.distance(from, next, count, inputDirection) : next - from;
         inputDirection = 0;
+        if (!delta)
+            return;
+        travel = delta > 0 ? 1 : -1;
         targetIndex += delta;
         rotation.stop();
         if (Theme.reducedMotion)
@@ -88,55 +127,180 @@ Item {
         id: rotation
         target: wheel
         property: "position"
-        duration: 320
-        easing.type: Easing.OutCubic
+        // Water moves with weight: dots take longer and start more gently than the drum.
+        duration: Theme.reducedMotion ? 0 : wheel.pills ? 430 : 320
+        easing.type: wheel.pills ? Easing.BezierSpline : Easing.OutCubic
+        easing.bezierCurve: [.34, .08, .18, 1, 1, 1]
         onFinished: {
             wheel.position = Geometry.modulo(wheel.targetIndex, wheel.workspaceRing.length);
             wheel.targetIndex = wheel.position;
+            if (wheel.pills && !Theme.reducedMotion)
+                settleMotion.restart();
         }
     }
-    Repeater {
-        id: digits
-        model: [-2, -1, 0, 1, 2]
-        Item {
-            required property int modelData
-            readonly property int slot: Math.floor(wheel.position) + modelData
-            readonly property int workspace: wheel.workspaceRing[Geometry.modulo(slot, wheel.workspaceRing.length)] ?? 1
-            readonly property real offset: slot - wheel.position
-            readonly property var projection: Geometry.project(offset)
-            x: projection.x
-            // Side numbers sit 1px lower when settled.
-            y: projection.y + (1 - projection.depth) * 1
-            width: 23
-            height: 18
-            opacity: projection.opacity
-            z: projection.depth
-            visible: opacity > 0
-            transform: [
-                Scale {
-                    origin.x: 11.5
-                    origin.y: 0
-                    xScale: projection.scale
-                    yScale: projection.scale
-                },
-                Rotation {
-                    origin.x: 11.5
-                    origin.y: 9
-                    axis.y: 1
-                    axis.z: 0
-                    angle: projection.rotation
+    NumberAnimation {
+        id: settleMotion
+        target: wheel
+        property: "settle"
+        from: 1
+        to: 0
+        duration: 260
+        easing.type: Easing.OutCubic
+    }
+    Item {
+        objectName: "workspace-digits"
+        anchors.fill: parent
+        visible: !wheel.pills
+        Repeater {
+            id: digits
+            model: [-2, -1, 0, 1, 2]
+            Item {
+                required property int modelData
+                readonly property int slot: Math.floor(wheel.position) + modelData
+                readonly property int workspace: wheel.workspaceRing[Geometry.modulo(slot, wheel.workspaceRing.length)] ?? 1
+                readonly property real offset: slot - wheel.position
+                readonly property var projection: Geometry.project(offset)
+                x: projection.x
+                // Side numbers sit 1px lower when settled.
+                y: projection.y + (1 - projection.depth) * 1
+                width: 23
+                height: 18
+                opacity: projection.opacity
+                z: projection.depth
+                visible: opacity > 0
+                transform: [
+                    Scale {
+                        origin.x: 11.5
+                        origin.y: 0
+                        xScale: projection.scale
+                        yScale: projection.scale
+                    },
+                    Rotation {
+                        origin.x: 11.5
+                        origin.y: 9
+                        axis.y: 1
+                        axis.z: 0
+                        angle: projection.rotation
+                    }
+                ]
+                InkLabel {
+                    anchors.fill: parent
+                    horizontalAlignment: Text.AlignHCenter
+                    text: String(parent.workspace).padStart(2, "0")
+                    font.family: Theme.font
+                    font.pixelSize: 13
+                    font.weight: Math.abs(parent.offset) < .5 ? Theme.boldWeight : Theme.mediumWeight
+                    color: Qt.rgba(parent.projection.ink / 255, parent.projection.ink / 255, parent.projection.ink / 255, 1)
                 }
-            ]
-            InkLabel {
-                anchors.fill: parent
-                horizontalAlignment: Text.AlignHCenter
-                text: String(parent.workspace).padStart(2, "0")
-                font.family: Theme.font
-                font.pixelSize: 13
-                font.weight: Math.abs(parent.offset) < .5 ? Theme.boldWeight : Theme.mediumWeight
-                color: Qt.rgba(parent.projection.ink / 255, parent.projection.ink / 255, parent.projection.ink / 255, 1)
             }
         }
+    }
+    // Pills: a grey dot per desktop and one white drop that flows between them. The
+    // drop is painted from the same animated position the numbers rotate with, so
+    // one shortcut moves both styles.
+    Canvas {
+        id: pillsCanvas
+        objectName: "workspace-pills"
+        anchors.fill: parent
+        visible: wheel.pills
+        antialiasing: true
+        renderStrategy: Canvas.Cooperative
+        onPaint: {
+            const ctx = getContext("2d");
+            ctx.clearRect(0, 0, width, height);
+            if (!wheel.pills)
+                return;
+            const count = wheel.workspaceRing.length;
+            const y = wheel.pillCentreY;
+            const radius = wheel.pillRadius;
+            const shape = Geometry.drop(wheel.position, count, wheel.pillPitch, wheel.pillCentreX, radius, wheel.travel);
+            if (!shape.head)
+                return;
+            // A dot the drop rests on is covered; one it has just left grows back out
+            // of the shrinking tail, so the grey never shows as a halo around the white.
+            for (let i = 0; i < count; i++) {
+                const x = shape.dots[i];
+                let size = radius;
+                if (shape.tail && Math.abs(x - shape.tail.x) < radius)
+                    size = radius * Geometry.smoothstep(1 - shape.tail.r / radius);
+                if (Math.abs(x - shape.head.x) < shape.head.rx * .92)
+                    size = 0;
+                if (size < .2)
+                    continue;
+                ctx.beginPath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+                ctx.fillStyle = i === wheel.hovered ? "#c0c0c0" : "#5d5d5d";
+                ctx.fill();
+            }
+            ctx.fillStyle = "#ffffff";
+            // The waist between the two lobes, then the lobes themselves.
+            if (shape.bridge) {
+                const link = shape.bridge;
+                ctx.beginPath();
+                ctx.moveTo(link.x1, y - link.r1);
+                ctx.quadraticCurveTo((link.x1 + link.x2) / 2, y - link.waist, link.x2, y - link.r2);
+                ctx.lineTo(link.x2, y + link.r2);
+                ctx.quadraticCurveTo((link.x1 + link.x2) / 2, y + link.waist, link.x1, y + link.r1);
+                ctx.closePath();
+                ctx.fill();
+            }
+            if (shape.tail) {
+                ctx.beginPath();
+                ctx.arc(shape.tail.x, y, shape.tail.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            if (shape.head.rx > .05 && shape.head.ry > .05) {
+                // Squash and stretch: wider along the travel, flatter as it lands.
+                const squash = wheel.settle * .16;
+                ctx.save();
+                ctx.translate(shape.head.x, y);
+                ctx.scale((shape.head.rx / shape.head.ry) * (1 + squash), 1 - squash);
+                ctx.beginPath();
+                ctx.arc(0, 0, shape.head.ry, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+        Connections {
+            target: wheel
+            function onPositionChanged() {
+                pillsCanvas.requestPaint();
+            }
+            function onHoveredChanged() {
+                pillsCanvas.requestPaint();
+            }
+            function onRingSignatureChanged() {
+                pillsCanvas.requestPaint();
+            }
+            function onSettleChanged() {
+                pillsCanvas.requestPaint();
+            }
+            function onTravelChanged() {
+                pillsCanvas.requestPaint();
+            }
+        }
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        onVisibleChanged: if (visible)
+            requestPaint()
+    }
+    MouseArea {
+        objectName: "workspace-pills-input"
+        anchors.fill: parent
+        visible: wheel.pills
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton
+        onPositionChanged: mouse => wheel.hovered = wheel.pillAt(mouse.x)
+        onEntered: wheel.hovered = wheel.pillAt(mouseX)
+        onExited: wheel.hovered = -1
+        onClicked: mouse => {
+            const index = wheel.pillAt(mouse.x);
+            if (index >= 0) {
+                Desk.close();
+                wheel.select(wheel.workspaceRing[index]);
+            }
+        }
+        onWheel: event => wheel.scroll(event.angleDelta.y || event.angleDelta.x)
     }
     // Fixed hit targets stay responsive while the projected labels rotate.
     MouseArea {
@@ -150,6 +314,7 @@ Item {
         Key {
             required property int modelData
             readonly property int workspace: wheel.workspaceRing[Geometry.modulo(Math.round(wheel.position) + modelData, wheel.workspaceRing.length)] ?? 1
+            visible: !wheel.pills
             x: 38 + modelData * 38
             width: 23
             height: 46

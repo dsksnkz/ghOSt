@@ -280,23 +280,23 @@ Item {
                     spacing: 0
                     Repeater {
                         model: [
-                            {glyph: "up", value: menu.megabits(menu.speed.up), unit: "Mbps"},
-                            {glyph: "down", value: menu.megabits(menu.speed.down), unit: "Mbps"},
-                            {glyph: "radio", value: stats.connected ? String(stats.connected.dbm) : "—", unit: "dBm"}
+                            {glyph: "arrow-up", value: menu.megabits(menu.speed.up), unit: "Mbps"},
+                            {glyph: "arrow-down", value: menu.megabits(menu.speed.down), unit: "Mbps"},
+                            {glyph: "signal", value: stats.connected ? String(stats.connected.dbm) : "—", unit: "dBm"}
                         ]
                         Item {
                             required property var modelData
                             width: Theme.menuInner / 3
                             height: 16
-                            LineGlyph {
-                                width: modelData.glyph === "radio" ? 21 : 14
-                                height: modelData.glyph === "radio" ? 15 : 14
+                            Icon {
+                                width: modelData.glyph === "signal" ? 16 : 14
+                                height: modelData.glyph === "signal" ? 16 : 14
                                 anchors.verticalCenter: parent.verticalCenter
-                                kind: modelData.glyph
-                                ink: modelData.glyph === "radio" ? "#818181" : "#666666"
+                                name: modelData.glyph
+                                ink: modelData.glyph === "signal" ? "#818181" : "#666666"
                             }
                             Text {
-                                x: modelData.glyph === "radio" ? 37 : 30
+                                x: modelData.glyph === "signal" ? 37 : 30
                                 anchors.verticalCenter: parent.verticalCenter
                                 // Live figures for whichever link is active; dBm needs Wi-Fi.
                                 text: modelData.value + " " + modelData.unit
@@ -348,12 +348,12 @@ Item {
                                     color: "#d9d9d9"
                                     visible: row.modelData.connected
                                 }
-                                LineGlyph {
+                                Icon {
                                     x: Theme.menuEdge + 7
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 22
-                                    height: 16
-                                    kind: "wifi"
+                                    height: 22
+                                    name: "wifi"
                                     ink: row.modelData.connected ? "#3e3e3e" : "#ffffff"
                                 }
                                 Text {

@@ -8,7 +8,4 @@ hl.on("hyprland.start", function()
     if options.wallpaperDaemon then
         hl.exec_cmd("awww-daemon")
     end
-    if options.clipboardListener then
-        hl.exec_cmd("clipse -listen")
-    end
 end)

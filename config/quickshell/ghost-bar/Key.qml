@@ -5,12 +5,15 @@ G2Surface {
     id: root
 
     property string text: ""
+    property string icon: ""
+    property int iconSize: 12
     property string hint: ""
     property bool selected: false
     property color ink: selected ? Theme.base : Theme.text
     property real padding: 12
     property int fontSize: 11
     property alias hovered: mouse.containsMouse
+    property alias pressed: mouse.pressed
     property bool hoverFeedback: true
     property bool pressFeedback: true
     property bool wheelEnabled: false
@@ -19,7 +22,7 @@ G2Surface {
     signal secondaryClicked
     signal scrolled(real delta)
 
-    implicitWidth: label.implicitWidth + padding * 2
+    implicitWidth: label.implicitWidth + (icon ? iconSize + (text ? 6 : 0) : 0) + padding * 2
     implicitHeight: 30
     radius: 5
     activeFocusOnTab: true
@@ -52,13 +55,27 @@ G2Surface {
         }
     }
 
-    Label {
-        id: label
-
+    Row {
         anchors.centerIn: parent
-        text: root.text
-        color: root.ink
-        font.pixelSize: root.fontSize
+        spacing: 6
+
+        Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            width: root.iconSize
+            height: root.iconSize
+            visible: root.icon !== ""
+            name: root.icon || "dot"
+            ink: root.ink
+        }
+        Label {
+            id: label
+
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.text
+            color: root.ink
+            font.pixelSize: root.fontSize
+            visible: root.text !== ""
+        }
     }
 
     MouseArea {

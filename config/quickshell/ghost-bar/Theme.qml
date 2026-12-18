@@ -18,12 +18,11 @@ QtObject {
     // Calendar design plane; the window keeps this aspect ratio at every size.
     readonly property real calendarPlaneWidth: 820
     readonly property real calendarPlaneHeight: 380
-    // Reversible sans-serif trial. Original bundled faces remain available.
-    readonly property string font: "Adwaita Sans"
-    // Keep emphasis, with a modest 50-point reduction for the sans-serif trial.
-    readonly property int mediumWeight: 450
-    readonly property int demiWeight: 550
-    readonly property int boldWeight: 650
+    // Google Sans UI typeface; all shell text routes through this family.
+    readonly property string font: "Google Sans"
+    readonly property int mediumWeight: 500
+    readonly property int demiWeight: 600
+    readonly property int boldWeight: 700
 
 
 

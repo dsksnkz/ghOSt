@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Try the installed Adwaita Sans in desktop apps, with a guarded restore."""
+"""Try the installed Google Sans in desktop apps, with a guarded restore."""
 import argparse
 import configparser
 import datetime
@@ -10,7 +10,7 @@ from pathlib import Path
 import shutil
 import subprocess
 
-FAMILY = "Adwaita Sans"
+FAMILY = "Google Sans"
 GSETTINGS = (
     ("org.gnome.desktop.interface", "font-name", f"{FAMILY} 10"),
     ("org.gnome.desktop.interface", "document-font-name", f"{FAMILY} 10"),
@@ -67,8 +67,8 @@ def apply_trial():
     ini_font(kde, "WM", {"activeFont": f"{FAMILY},10,-1,5,75,0,0,0,0,0"})
     alias.parent.mkdir(parents=True, exist_ok=True)
     alias.write_text('<?xml version="1.0"?>\n<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">\n'
-                     '<fontconfig>\n  <alias><family>sans-serif</family><prefer><family>Adwaita Sans</family></prefer></alias>\n'
-                     '  <alias><family>system-ui</family><prefer><family>Adwaita Sans</family></prefer></alias>\n</fontconfig>\n')
+                     '<fontconfig>\n  <alias><family>sans-serif</family><prefer><family>Google Sans</family></prefer></alias>\n'
+                     '  <alias><family>system-ui</family><prefer><family>Google Sans</family></prefer></alias>\n</fontconfig>\n')
     for schema, key, value in GSETTINGS:
         subprocess.run(["gsettings", "set", schema, key, value], check=True)
     for entry in record["files"]:

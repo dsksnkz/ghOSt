@@ -28,7 +28,7 @@ test("install commands match the installer", () => {
 test("no removed font, no personal path, one primary action", () => {
   for (const name of ["index.html", "style.css", "icons.html", "icons.css"]) {
     const text = read(name);
-    assert.doesNotMatch(text, /JetBrains|Turret|\/home\/matte/, name);
+    assert.doesNotMatch(text, /Adwaita|JetBrains|Turret|\/home\/matte/, name);
     assert.doesNotMatch(text, /[\u2013\u2014]/, name);
   }
   assert.equal(page.match(/button primary/g).length, 1);

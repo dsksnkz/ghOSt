@@ -39,6 +39,19 @@ class Settings(unittest.TestCase):
             backend.setting('autoHideBar', 'maybe')
         backend.setting('autoHideBar', 'false')
         self.assertFalse(backend.preferences()['autoHideBar'])
+    def test_workspace_style_defaults_to_numbers_and_persists(self):
+        self.assertEqual(backend.preferences()['workspaceStyle'],'numbers')
+        backend.setting('workspaceStyle','pills')
+        self.assertEqual(backend.preferences()['workspaceStyle'],'pills')
+        for value in ('dots','Pills','','1'):
+            with self.assertRaises(ValueError):backend.setting('workspaceStyle',value)
+        self.assertEqual(backend.preferences()['workspaceStyle'],'pills')
+        backend.setting('workspaceStyle','numbers')
+        self.assertEqual(backend.preferences()['workspaceStyle'],'numbers')
+    def test_unknown_saved_workspace_style_falls_back(self):
+        for value in ('dots',3,None,['pills']):
+            backend.save(backend.paths()[0],{'workspaceStyle':value})
+            self.assertEqual(backend.preferences()['workspaceStyle'],'numbers')
     def test_old_sounds_key_is_dropped(self):
         backend.save(backend.paths()[0], {'sounds': {'volume': 37}})
         self.assertNotIn('sounds', backend.preferences())

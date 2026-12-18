@@ -81,109 +81,20 @@ Item {
         font.pixelSize: 11
         color: Theme.muted
     }
-    // Device kind drawn from BlueZ's icon name: speaker, headphones, phone, computer, input.
+    // Device kind drawn from BlueZ's icon name with Material Symbols.
     component Glyph: Item {
         property string kind: ""
         width: 30
         height: 30
-        readonly property string family: kind.startsWith("audio") ? "speaker"
+        readonly property string family: kind.includes("headphone") || kind.includes("headset") || kind.includes("earbud") ? "headphones"
+            : kind.startsWith("audio") ? "speaker"
             : kind.startsWith("phone") ? "phone" : kind.startsWith("computer") ? "computer"
             : kind.startsWith("input-keyboard") ? "keyboard" : kind.startsWith("input-mouse") ? "mouse" : "bluetooth"
-        // Speaker: a box with a cone.
-        Rectangle {
-            visible: parent.family === "speaker"
-            anchors.centerIn: parent
-            width: 22
-            height: 28
-            radius: 4
-            color: "transparent"
-            border.width: 1.5
-            border.color: Theme.text
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: 12
-                width: 10
-                height: 10
-                radius: 5
-                color: "transparent"
-                border.width: 1.5
-                border.color: Theme.text
-            }
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: 5
-                width: 3
-                height: 3
-                radius: 1.5
-                color: Theme.text
-            }
-        }
-        // Phone: a handset.
-        LineGlyph {
-            visible: parent.family === "phone"
+        SvgIcon {
             anchors.centerIn: parent
             width: 24
-            height: 23
-            kind: "phone"
-            ink: "#ffffff"
-        }
-        // Headphones and AirPods: two buds.
-        Row {
-            visible: parent.family === "headphones"
-            anchors.centerIn: parent
-            spacing: 4
-            Repeater {
-                model: 2
-                Item {
-                    width: 9
-                    height: 24
-                    Rectangle {
-                        width: 9
-                        height: 11
-                        radius: 4.5
-                        color: "transparent"
-                        border.width: 1.5
-                        border.color: Theme.text
-                    }
-                    Rectangle {
-                        x: 3
-                        y: 10
-                        width: 3
-                        height: 13
-                        radius: 1.5
-                        color: Theme.text
-                    }
-                }
-            }
-        }
-        // Computer: a screen on a stand.
-        Item {
-            visible: parent.family === "computer"
-            anchors.centerIn: parent
-            width: 26
-            height: 22
-            Rectangle {
-                width: 26
-                height: 17
-                radius: 3
-                color: "transparent"
-                border.width: 1.5
-                border.color: Theme.text
-            }
-            Rectangle {
-                x: 8
-                y: 20
-                width: 10
-                height: 1.5
-                color: Theme.text
-            }
-        }
-        SvgIcon {
-            visible: ["keyboard", "mouse", "bluetooth"].includes(parent.family)
-            anchors.centerIn: parent
-            width: 22
-            height: 22
-            name: visible ? parent.family : "bluetooth"
+            height: 24
+            name: parent.family
         }
     }
     component Switch: Item {
@@ -229,15 +140,13 @@ Item {
                     NumberAnimation { duration: Theme.reducedMotion ? 0 : 260 }
                 }
 
-                LineGlyph {
-                    x: Theme.menuEdge + 6
-                    y: Theme.menuTop + 1
-                    width: 29
-                    height: 40
-                    kind: "bluetooth"
-                    ink: "#ffffff"
+                SvgIcon {
+                    x: Theme.menuEdge + 5
+                    y: Theme.menuTop + 2
+                    width: 34
+                    height: 34
+                    name: "bluetooth"
                     opacity: menu.enabled ? 1 : .45
-                    Component.onCompleted: requestPaint()
                 }
                 Text {
                     x: Theme.menuTextX

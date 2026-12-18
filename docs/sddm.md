@@ -23,7 +23,7 @@ installs and applies it; `--no-sddm` leaves the login screen alone.
 - Background: off-black field, soft light, fine grain, and an optional faint
   ghost outline (`watermark=false` in `theme.conf` turns it off).
 - Fonts, icons and the outline are bundled under `assets/` with their licences.
-  It does not depend on the ghOSt shell being installed. Text uses Adwaita Sans
+  It does not depend on the ghOSt shell being installed. Text uses Google Sans
   from the system.
 
 ## Verify without SDDM

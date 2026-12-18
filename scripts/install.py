@@ -44,7 +44,6 @@ PACKAGES = {"fastfetch": "fastfetch", "cava": "cava", "fish": "fish", "starship"
             "zoxide": "zoxide", "playerctl": "playerctl",
             # The lock screen authenticates through this PAM service.
             "/etc/pam.d/hyprlock": "hyprlock",
-            "/usr/share/fonts/Adwaita/AdwaitaSans-Regular.ttf": "adwaita-fonts",
             "python:gi": "python-gobject", "wpctl": "wireplumber", "nmcli": "networkmanager",
             "bluetoothctl": "bluez-utils", "upower": "upower", "powerprofilesctl": "power-profiles-daemon",
             "brightnessctl": "brightnessctl", "ddcutil": "ddcutil", "xdg-open": "xdg-utils", "wl-copy": "wl-clipboard",
@@ -61,7 +60,7 @@ PACKAGES = {"fastfetch": "fastfetch", "cava": "cava", "fish": "fish", "starship"
             "/usr/share/fonts/TTF/JetBrainsMono-Regular.ttf": "ttf-jetbrains-mono",
             "kitty": "kitty", "firefox": "firefox", "nautilus": "nautilus", "zeditor": "zed", "hyprshot": "hyprshot"}
 # Not in the official repositories, so pacman would reject its whole command over them.
-AUR_PACKAGES = {"crunchycleaner": "crunchycleaner-bin", "clipse": "clipse"}
+AUR_PACKAGES = {"crunchycleaner": "crunchycleaner-bin"}
 SHELL_CONFIG = {
     "bashrc": home / ".bashrc",
     "fish/config.fish": config / "fish/config.fish",
@@ -244,7 +243,7 @@ def install_theme(record):
             shutil.copy2(repo / f"config/shell/gtk-{version}" / name, path)
     if not shutil.which("gsettings"):
         return
-    for key, value in (("gtk-theme", "adw-gtk3-dark"), ("font-name", "Adwaita Sans 10")):
+    for key, value in (("gtk-theme", "adw-gtk3-dark"), ("font-name", "Google Sans 10")):
         run("gsettings", "set", "org.gnome.desktop.interface", key, value)
     # Also sets the icon theme and dark colour scheme.
     icons = run(sys.executable, str(repo / "scripts/install_nautilus_theme.py"), "--apply")

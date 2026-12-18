@@ -8,7 +8,7 @@ Item {
     width: 1920
     height: 1080
 
-    readonly property string sans: "Adwaita Sans"
+    readonly property string sans: "Google Sans"
     readonly property color field: "#171717"
     readonly property color ink: "#ffffff"
     readonly property color muted: "#8c8c8a"

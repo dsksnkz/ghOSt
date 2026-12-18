@@ -24,6 +24,6 @@ with tempfile.TemporaryDirectory(prefix="ghost-launcher-motion-") as directory:
     result = subprocess.run(["quickshell", "-p", str(entry)], env=environment,
                             capture_output=True, text=True, timeout=15)
 output = result.stdout + result.stderr
-assert result.returncode == 0 and "PASS: launcher slides from above screen" in output, output
+assert result.returncode == 0 and "PASS: launcher fades in place and expands downward from the bar" in output, output
 assert not any(error in output for error in ("FAIL!", "ReferenceError", "TypeError", "Binding loop")), output
-print("PASS: launcher slide-only geometry and other-popup regression checks")
+print("PASS: launcher fade/expansion geometry and other-popup regression checks")

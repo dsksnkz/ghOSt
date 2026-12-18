@@ -1,7 +1,9 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Bluetooth
 import Quickshell.Io
+import Quickshell.Services.UPower
 
 Item {
     id: cal
@@ -10,16 +12,76 @@ Item {
     property bool fixtureMode: previewMode && Quickshell.env("GHOST_CALENDAR_FIXTURE") === "1"
     property bool reducedMotion: Theme.reducedMotion
     property date now: fixtureMode ? new Date(2026, 8, 29, 9, 21) : Desk.now
-    property date month: new Date(now.getFullYear(), now.getMonth(), 1)
     property date selectedDate: now
-    readonly property int offset: (month.getDay() + 6) % 7
     property var readings: fixtureMode ? ({
-            cpu: 20,
+            cpu: 23,
             gpu: 2,
-            memory: 12,
+            memory: 62,
+            memoryUsed: 9.92 * 1073741824,
+            memoryTotal: 16 * 1073741824,
+            storageUsed: 240.64 * 1073741824,
+            storageTotal: 512 * 1073741824,
             processor: 2100,
             maximum: 4500
         }) : ({})
+    // System rows under the telemetry meters: network, Bluetooth and battery
+    // summaries come from the same services as the top-bar menus.
+    readonly property var adapter: Desk.adapter
+    readonly property var battery: Desk.battery
+    readonly property int batteryState: fixtureMode ? UPowerDeviceState.Discharging : battery?.state ?? UPowerDeviceState.Unknown
+    readonly property bool hasBattery: fixtureMode || Desk.hasBattery
+    readonly property int batteryLevel: fixtureMode ? 76 : Desk.charge
+    readonly property bool batteryCharging: batteryState === UPowerDeviceState.Charging || batteryState === UPowerDeviceState.PendingCharge
+    readonly property bool batteryDischarging: batteryState === UPowerDeviceState.Discharging
+    readonly property real batterySeconds: fixtureMode ? 19200 : (batteryCharging ? battery?.timeToFull : battery?.timeToEmpty) ?? 0
+    readonly property var bluetoothDevices: fixtureMode ? [{
+            name: "AirPods Pro",
+            connected: true
+        }] : (Bluetooth.devices?.values ?? []).filter(d => d.connected)
+    readonly property string networkLabel: fixtureMode ? "Studio" : Desk.networkName
+    readonly property string bluetoothLabel: {
+        if (fixtureMode)
+            return bluetoothDevices.length ? bluetoothDevices[0].name : "Not connected";
+        if (!adapter)
+            return "Unavailable";
+        if (!adapter.enabled)
+            return "Off";
+        if (!bluetoothDevices.length)
+            return "Not connected";
+        return bluetoothDevices.length === 1 ? bluetoothDevices[0].name : bluetoothDevices.length + " devices";
+    }
+    readonly property string batteryStateText: {
+        if (!hasBattery)
+            return "No battery";
+        if (batteryCharging)
+            return "Charging" + (batteryDuration(batterySeconds) ? " · " + batteryDuration(batterySeconds) + " to full" : "");
+        if (batteryState === UPowerDeviceState.FullyCharged)
+            return "Fully charged";
+        if (batteryDischarging)
+            return "On battery" + (batteryDuration(batterySeconds) ? " · " + batteryDuration(batterySeconds) + " left" : "");
+        return "Plugged in";
+    }
+    function batteryDuration(seconds) {
+        if (!(seconds > 0 && seconds < 259200))
+            return "";
+        const h = Math.floor(seconds / 3600), m = Math.floor(seconds % 3600 / 60);
+        return h ? h + "h " + m + "m" : m + "m";
+    }
+    function gigabytes(bytes) {
+        return typeof bytes === "number" && isFinite(bytes) && bytes > 0 ? bytes / 1073741824 : NaN;
+    }
+    readonly property string memoryCaption: {
+        const used = gigabytes(readings.memoryUsed), total = gigabytes(readings.memoryTotal);
+        return isFinite(used) && isFinite(total) ? used.toFixed(2) + " GB of " + Math.round(total) + " GB used" : "";
+    }
+    readonly property string storageCaption: {
+        const used = gigabytes(readings.storageUsed), total = gigabytes(readings.storageTotal);
+        return isFinite(used) && isFinite(total) ? used.toFixed(2) + " GB of " + Math.round(total) + " GB used" : "";
+    }
+    readonly property real storageLevel: {
+        const used = gigabytes(readings.storageUsed), total = gigabytes(readings.storageTotal);
+        return isFinite(used) && isFinite(total) ? 100 * used / total : NaN;
+    }
     property var weather: fixtureMode ? ({
             condition: "storm",
             temperature: 15,
@@ -160,8 +222,18 @@ Item {
             readings: readings,
             weather: weather.condition,
             weatherMotion: weatherArt.motionState,
-            month: Qt.formatDateTime(month, "yyyy-MM"),
             action: actionPage,
+            sound: soundPanel.status(),
+            system: {
+                memory: memoryCaption,
+                storage: storageCaption,
+                storageLevel: storageLevel,
+                cpu: readings.cpu ?? null,
+                network: networkLabel,
+                bluetooth: bluetoothLabel,
+                battery: hasBattery ? batteryLevel : null,
+                batteryText: batteryStateText
+            },
             width: width,
             height: height
         });
@@ -171,15 +243,12 @@ Item {
             active: active,
             reducedMotion: reducedMotion,
             elapsed: elapsed,
-            meters: [gpuMeter.renderingStatus(), ramMeter.renderingStatus(), cpuMeter.renderingStatus()],
+            meters: [ramMeter.renderingStatus(), storageMeter.renderingStatus(), cpuMeter.renderingStatus()],
             weatherBlur: weatherBlur,
             weatherTransition: weatherTransition.running,
             displayedCondition: displayedCondition,
             displayedTemperature: displayedTemperature
         };
-    }
-    function monthStep(step) {
-        month = new Date(month.getFullYear(), month.getMonth() + step, 1);
     }
     onActiveChanged: {
         if (active) {
@@ -292,13 +361,16 @@ Item {
             }
         }
     }
-    // Rounded fill bar with label and mono readout.
-    component Gauge: Item {
-        id: gauge
+    // Icon, label, right-aligned readout, thin fill bar and an optional caption.
+    component MeterRow: Item {
+        id: meter
+        property string icon: ""
         property string title: ""
         property var value: null
         property real maximum: 100
         property string unit: "%"
+        property string caption: ""
+        property bool compact: false
         signal clicked
         readonly property bool available: typeof value === "number" && isFinite(value)
         readonly property real level: available && maximum > 0 ? Math.max(0, Math.min(1, value / maximum)) : 0
@@ -317,73 +389,123 @@ Item {
             };
         }
         width: 220
-        height: 52
+        height: compact ? 30 : 44
         activeFocusOnTab: true
         Keys.onReturnPressed: clicked()
         Keys.onSpacePressed: clicked()
         Accessible.role: Accessible.Button
         Accessible.name: title + ": " + (available ? Math.round(value) + unit : "Unavailable")
-        Label {
-            y: 6
-            text: gauge.title
-            font.pixelSize: 12
-            color: hover.hovered || gauge.activeFocus ? Theme.text : Theme.muted
-            Behavior on color {
-                ColorAnimation {
-                    duration: Theme.reducedMotion ? 0 : Theme.fast
-                }
-            }
+        SvgIcon {
+            x: 0
+            y: 2
+            width: 13
+            height: 13
+            name: meter.icon
+            opacity: .8
         }
-        Row {
+        Label {
+            x: 20
+            y: 0
+            text: meter.title
+            font.pixelSize: 12
+            color: Theme.text
+        }
+        Text {
             anchors.right: parent.right
             y: 0
-            spacing: 3
-            Text {
-                text: gauge.available ? Math.round(gauge.value) : "—"
-                font.family: Theme.font
-                font.pixelSize: 20
-                font.weight: Font.Light
-                color: Theme.text
-                renderType: Text.QtRendering
-            }
-            Text {
-                visible: gauge.available
-                y: 8
-                text: gauge.unit
-                font.family: Theme.font
-                font.pixelSize: 10
-                color: Theme.muted
-                renderType: Text.QtRendering
-            }
+            text: meter.available ? Math.round(meter.value) + meter.unit : "—"
+            font.family: Theme.font
+            font.pixelSize: 12
+            color: meter.available ? Theme.text : Theme.muted
+            renderType: Text.QtRendering
         }
         Rectangle {
-            y: 36
+            y: 19
             width: parent.width
-            height: 4
-            radius: 2
-            color: "#1d1d1d"
+            height: 3
+            radius: 1.5
+            color: "#2e2e2e"
             Rectangle {
-                width: Math.max(gauge.shown > 0 ? height : 0, parent.width * gauge.shown)
+                width: Math.max(meter.shown > 0 ? height : 0, parent.width * meter.shown)
                 height: parent.height
-                radius: 2
+                radius: 1.5
                 color: Theme.text
             }
+        }
+        Label {
+            visible: meter.caption !== "" && !meter.compact
+            y: 25
+            text: meter.caption
+            font.pixelSize: 10
+            color: Theme.muted
         }
         HoverHandler {
             id: hover
             cursorShape: Qt.PointingHandCursor
         }
         TapHandler {
-            onTapped: {
-                gauge.clicked();
+            onTapped: meter.clicked()
+        }
+    }
+    // Service row: icon and name on the left, value and chevron on the right.
+    component InfoRow: Item {
+        id: info
+        property string icon: ""
+        property string title: ""
+        property string value: ""
+        property string caption: ""
+        property bool chevron: true
+        width: 220
+        height: caption !== "" ? 40 : 30
+        SvgIcon {
+            x: 0
+            y: 8
+            width: 13
+            height: 13
+            name: info.icon
+            opacity: .8
+        }
+        Label {
+            x: 20
+            y: 5
+            text: info.title
+            font.pixelSize: 12
+            color: Theme.text
+        }
+        Row {
+            anchors.right: parent.right
+            y: 5
+            spacing: 5
+            Text {
+                text: info.value
+                font.family: Theme.font
+                font.pixelSize: 12
+                color: Theme.text
+                renderType: Text.QtRendering
             }
+            SvgIcon {
+                visible: info.chevron
+                anchors.verticalCenter: parent.verticalCenter
+                width: 11
+                height: 11
+                name: "forward"
+                opacity: .55
+            }
+        }
+        Label {
+            visible: info.caption !== ""
+            x: 20
+            y: 27
+            text: info.caption
+            font.pixelSize: 10
+            color: Theme.muted
         }
     }
     component Caption: Label {
         font.pixelSize: 12
         color: Theme.muted
     }
-    // Tonal square button used for the header actions and month arrows.
+    // Tonal square button used for the header actions.
     component Tile: Key {
         property string icon: ""
         property real iconSize: 18
@@ -527,15 +649,12 @@ Item {
         Item {
             id: weatherSection
             x: 32
-            y: 120
+            y: 112
             width: 220
-            height: 230
+            height: 244
             opacity: cal.groupOpacity(0)
             readonly property string condition: cal.displayedCondition
             readonly property var temperature: cal.displayedTemperature
-            Caption {
-                text: "Weather"
-            }
             // Wheel anywhere over the weather column steps through the forecast.
             MouseArea {
                 anchors.fill: parent
@@ -547,7 +666,7 @@ Item {
             Item {
                 id: weatherHeadline
                 objectName: "weather-headline"
-                y: 30
+                y: 0
                 width: 220
                 height: 60
                 opacity: 1 - 0.7 * cal.weatherBlur
@@ -595,13 +714,13 @@ Item {
             }
             Item {
                 objectName: "weather-forecast-list"
-                y: 104
+                y: 84
                 width: 220
-                height: 130
+                height: 140
                 clip: true
                 Column {
                     width: parent.width
-                    y: (2 - cal.forecastIndex) * 26
+                    y: (2 - cal.forecastIndex) * 28
                     Behavior on y {
                         NumberAnimation {
                             duration: cal.reducedMotion ? 0 : 180
@@ -616,7 +735,7 @@ Item {
                             required property int index
                             readonly property bool current: index === cal.forecastIndex
                             width: 220
-                            height: 26
+                            height: 28
                             radius: 6
                             color: current ? "#151515" : "transparent"
                             opacity: current ? 1 : Math.abs(index - cal.forecastIndex) > 1 ? .35 : .6
@@ -660,140 +779,100 @@ Item {
                 }
             }
         }
-        Caption {
+        // Middle column: metrics on top, live services below the rule.
+        Item {
             x: 300
-            y: 120
-            text: "System"
-            opacity: Math.max(cal.groupOpacity(1), cal.groupOpacity(2), cal.groupOpacity(3))
-        }
-        Gauge {
-            id: gpuMeter
-            x: 300
-            y: 150
-            title: "GPU"
-            value: cal.readings.gpu ?? null
-            opacity: cal.groupOpacity(1)
-            onClicked: cal.notice = "GPU · " + (available ? Math.round(value) + "%" : "Unavailable")
-        }
-        Gauge {
-            id: ramMeter
-            x: 300
-            y: 226
-            title: "Memory"
-            value: cal.readings.memory ?? null
-            opacity: cal.groupOpacity(2)
-            onClicked: cal.notice = "RAM · " + (available ? Math.round(value) + "%" : "Unavailable")
-        }
-        Gauge {
-            id: cpuMeter
-            x: 300
-            y: 300
-            title: cal.clockMetric ? "CPU clock" : "CPU"
-            value: cal.clockMetric ? cal.readings.processor ?? null : cal.readings.cpu ?? null
-            maximum: cal.clockMetric ? cal.readings.maximum ?? 0 : 100
-            unit: cal.clockMetric ? "MHz" : "%"
-            opacity: cal.groupOpacity(3)
-            onClicked: cal.clockMetric = !cal.clockMetric
+            y: 112
+            width: 220
+            height: 244
+            InfoRow {
+                objectName: "system-wifi"
+                y: 0
+                icon: "wifi"
+                title: "Wi-Fi"
+                value: cal.networkLabel
+                opacity: cal.groupOpacity(1)
+            }
+            InfoRow {
+                objectName: "system-bluetooth"
+                y: 32
+                icon: "bluetooth"
+                title: "Bluetooth"
+                value: cal.bluetoothLabel
+                opacity: cal.groupOpacity(1)
+            }
+            InfoRow {
+                objectName: "system-battery"
+                y: 64
+                icon: "battery"
+                title: "Battery"
+                value: cal.hasBattery ? cal.batteryLevel + "%" : "—"
+                caption: cal.batteryStateText
+                chevron: false
+                opacity: cal.groupOpacity(1)
+            }
+            Rectangle {
+                y: 114
+                width: parent.width
+                height: 1
+                color: "#1b1b1b"
+                opacity: Math.max(cal.groupOpacity(2), cal.groupOpacity(3))
+            }
+            MeterRow {
+                id: ramMeter
+                objectName: "system-memory"
+                y: 126
+                icon: "memory"
+                title: "Memory"
+                value: cal.readings.memory ?? null
+                caption: cal.memoryCaption
+                opacity: cal.groupOpacity(2)
+                onClicked: cal.notice = "Memory · " + (available ? Math.round(value) + "%" : "Unavailable")
+            }
+            MeterRow {
+                id: storageMeter
+                objectName: "system-storage"
+                y: 170
+                icon: "storage"
+                title: "Storage"
+                value: cal.storageLevel
+                caption: cal.storageCaption
+                opacity: cal.groupOpacity(2)
+                onClicked: cal.notice = "Storage · " + (available ? Math.round(value) + "%" : "Unavailable")
+            }
+            MeterRow {
+                id: cpuMeter
+                objectName: "system-cpu"
+                y: 214
+                icon: "cpu"
+                compact: true
+                title: cal.clockMetric ? "CPU clock" : "CPU"
+                value: cal.clockMetric ? cal.readings.processor ?? null : cal.readings.cpu ?? null
+                maximum: cal.clockMetric ? cal.readings.maximum ?? 0 : 100
+                unit: cal.clockMetric ? " MHz" : "%"
+                opacity: cal.groupOpacity(3)
+                onClicked: cal.clockMetric = !cal.clockMetric
+            }
         }
         Label {
             x: 300
-            y: 344
-            width: 220
+            y: 362
+            width: 488
             text: cal.notice
             font.pixelSize: 10
             color: Theme.muted
         }
-        Item {
-            id: monthView
+        SoundPanel {
+            id: soundPanel
+            objectName: "calendar-sound-panel"
             x: 552
-            y: 120
+            y: 112
             width: 236
-            height: 236
+            height: 244
+            active: cal.active
+            previewMode: cal.previewMode
+            fixtureMode: cal.fixtureMode
             opacity: cal.groupOpacity(4)
-            readonly property real cell: width / 7
-            Keys.onPressed: event => {
-                if (event.key === Qt.Key_PageUp) {
-                    cal.monthStep(-1);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_PageDown) {
-                    cal.monthStep(1);
-                    event.accepted = true;
-                }
-            }
-            Caption {
-                text: Qt.formatDateTime(cal.month, "MMMM yyyy")
-                color: Theme.text
-            }
-            Row {
-                anchors.right: parent.right
-                y: -6
-                spacing: 4
-                Tile {
-                    width: 26
-                    height: 26
-                    iconSize: 12
-                    icon: "back"
-                    hint: "Previous month"
-                    onClicked: cal.monthStep(-1)
-                }
-                Tile {
-                    width: 26
-                    height: 26
-                    iconSize: 12
-                    icon: "forward"
-                    hint: "Next month"
-                    onClicked: cal.monthStep(1)
-                }
-            }
-            Grid {
-                y: 30
-                columns: 7
-                Repeater {
-                    model: ["M", "T", "W", "T", "F", "S", "S"]
-                    Label {
-                        required property string modelData
-                        required property int index
-                        text: modelData
-                        width: monthView.cell
-                        height: 22
-                        horizontalAlignment: Text.AlignHCenter
-                        color: index > 4 ? Theme.faint : Theme.muted
-                        font.pixelSize: 10
-                    }
-                }
-                Repeater {
-                    model: 42
-                    Item {
-                        id: dayCell
-                        required property int index
-                        readonly property date day: new Date(cal.month.getFullYear(), cal.month.getMonth(), index - cal.offset + 1)
-                        readonly property bool today: day.toDateString() === cal.now.toDateString()
-                        readonly property bool picked: day.toDateString() === cal.selectedDate.toDateString()
-                        readonly property bool inMonth: day.getMonth() === cal.month.getMonth()
-                        width: monthView.cell
-                        height: 30
-                        Key {
-                            anchors.centerIn: parent
-                            width: 28
-                            height: 28
-                            radius: 14
-                            selected: dayCell.today
-                            color: dayCell.today ? Theme.text : dayCell.picked ? "#1d1d1d" : "transparent"
-                            hint: Qt.formatDateTime(dayCell.day, "dddd dd MMMM yyyy")
-                            onClicked: cal.selectedDate = dayCell.day
-                            Text {
-                                anchors.centerIn: parent
-                                text: dayCell.day.getDate()
-                                font.family: cal.mono
-                                font.pixelSize: 11
-                                font.weight: dayCell.today ? Font.Medium : Font.Normal
-                                color: dayCell.today ? Theme.base : !dayCell.inMonth ? "#3a3a3a" : dayCell.index % 7 > 4 ? Theme.muted : Theme.text
-                                renderType: Text.QtRendering
-                            }
-                        }
-                    }
-                }
-            }
         }
         G2Surface {
             visible: cal.actionPage !== ""
@@ -816,9 +895,14 @@ Item {
                 x: 356
                 y: 16
                 width: 32
-                text: "×"
                 hint: "Close"
                 onClicked: cal.actionPage = ""
+                SvgIcon {
+                    anchors.centerIn: parent
+                    width: 13
+                    height: 13
+                    name: "close"
+                }
             }
             Column {
                 x: 24

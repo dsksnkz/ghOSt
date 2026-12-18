@@ -646,6 +646,57 @@ Item {
             onToggled: value => parent.toggled(value)
         }
     }
+    // Two named options in one row; the chosen one stays filled.
+    component ChoiceRow: G2Surface {
+        id: choiceRow
+        objectName: "settings-choice-row"
+        property string name: ""
+        property string icon: "settings"
+        property var options: []
+        property string value: ""
+        signal chosen(string value)
+        width: parent.width
+        height: settings.controlHeight
+        radius: 10
+        smoothing: .6
+        color: settings.controlSurface
+        SvgIcon {
+            x: 16
+            y: (parent.height - height) / 2
+            width: 18
+            height: 18
+            name: choiceRow.icon
+        }
+        Label {
+            x: 48
+            y: (parent.height - height) / 2
+            height: 22
+            width: parent.width - 250
+            text: choiceRow.name
+            font.pixelSize: 13
+        }
+        Row {
+            anchors.right: parent.right
+            anchors.rightMargin: 16
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 6
+            Repeater {
+                model: choiceRow.options
+                Key {
+                    required property var modelData
+                    objectName: "settings-choice-" + modelData.value
+                    width: 88
+                    height: 32
+                    radius: 8
+                    text: modelData.label
+                    hint: modelData.label
+                    selected: choiceRow.value === modelData.value
+                    enabled: choiceRow.enabled && !Settings.busy
+                    onClicked: choiceRow.chosen(modelData.value)
+                }
+            }
+        }
+    }
     component Note: Label {
         width: parent.width
         wrapMode: Text.WordWrap
@@ -1590,6 +1641,26 @@ Item {
                     onPressedChanged: if (!pressed)
                         scaleControl.commit(value)
                 }
+            }
+            ChoiceRow {
+                objectName: "settings-workspace-style"
+                name: "Desktop switcher"
+                icon: "appearance"
+                options: [
+                    {
+                        value: "numbers",
+                        label: "Numbers"
+                    },
+                    {
+                        value: "pills",
+                        label: "Pills"
+                    }
+                ]
+                value: settings.details.preferences?.workspaceStyle || "numbers"
+                onChosen: value => settings.preference("workspaceStyle", value)
+            }
+            Note {
+                text: "Numbers turns the desktop counter like a drum. Pills show one dot per desktop with a drop of light that flows to the next one."
             }
             ToggleRow {
                 name: "Reduced motion"

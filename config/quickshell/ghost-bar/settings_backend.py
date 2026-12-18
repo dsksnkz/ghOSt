@@ -18,9 +18,13 @@ from urllib.parse import unquote, urlparse
 SCALES = {'shellScale': (0.75, 1.5), 'settingsZoom': (0.75, 1.5)}
 
 DEFAULTS = {'reducedMotion': False, 'usageTracking': False, 'autoHideBar': False, 'shellScale': 1.0, 'settingsZoom': 1.0,
+    'workspaceStyle': 'numbers',
     'widgets': {
     'network': True, 'bluetooth': True, 'volume': True,
     'brightness': True, 'notifications': True}}
+
+# The rail desktop indicator: the rotating drum of numbers, or one dot per desktop.
+WORKSPACE_STYLES = ('numbers', 'pills')
 
 def paths():
     home = Path.home()
@@ -64,6 +68,8 @@ def preferences():
     for key in ('wallpaper', 'profilePicture'):
         if isinstance(data.get(key), str):
             result[key] = data[key]
+    if data.get('workspaceStyle') in WORKSPACE_STYLES:
+        result['workspaceStyle'] = data['workspaceStyle']
     return result
 
 def setting(key, value):
@@ -84,6 +90,10 @@ def setting(key, value):
             data['widgets'][key[8:]] = value == 'true'
         else:
             data[key] = value == 'true'
+    elif key == 'workspaceStyle':
+        if value not in WORKSPACE_STYLES:
+            raise ValueError('Expected ' + ' or '.join(WORKSPACE_STYLES))
+        data[key] = value
     else:
         raise ValueError('Unknown setting')
     save(paths()[0], data)

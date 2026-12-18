@@ -38,30 +38,48 @@ ShellRoot {
                 compare(Motion.duration("launcher", true, 220), 0);
                 compare(Motion.duration("audio", false, 220), 220);
                 wait(100);
+                compare(panel.height, 76);
+                compare(Motion.topMargin("launcher", 0, 76), 0);
+                compare(Motion.topMargin("clipboard", 0, 76), 0);
+                compare(Motion.windowLead("launcher"), 0);
+                compare(Motion.windowLead("clipboard"), 0);
+                compare(Motion.duration("clipboard", false, 220), 150);
+                compare(Motion.duration("clipboard", true, 220), 0);
+                compare(Motion.slideOffset("clipboard", .4, 620), 0);
                 panel.launcherAction("query", "> echo ghOSt");
+                wait(250);
                 const height = panel.height;
-                compare(height, 328);
-                let previous = -height - 1;
+                compare(height, 136);
+                // Spotlight: the layered window stays centered on the bar and
+                // fades in place; results only extend the surface downward.
+                panel.launcherAction("query", "");
+                popup.reveal = 0;
+                wait(250);
+                compare(panel.height, 76);
                 for (const amount of [0, .25, .6, 1]) {
                     popup.reveal = amount;
                     wait(30);
-                    compare(panel.opacity, 1);
-                    fuzzyCompare(panel.transform[0].y, Motion.slideOffset("launcher", amount, height), .001);
+                    compare(panel.opacity, amount);
+                    compare(panel.transform[0].y, 0);
                     const start = panel.mapToItem(test, 0, 0);
                     const end = panel.mapToItem(test, panel.width, panel.height);
                     compare(end.x - start.x, 560);
-                    compare(end.y - start.y, height);
-                    verify(start.y > previous);
-                    previous = start.y;
-                    if (amount === 0) compare(start.y + height, 0);
-                    if (amount === 1) compare(start.y, 54);
+                    compare(end.y - start.y, 76);
+                    compare(start.y, 0);
                     const directory = Quickshell.env("GHOST_MOTION_CAPTURE_DIR");
                     if (directory && amount > 0) {
                         saved = false;
-                        test.grabToImage(result => saved = result.saveToFile(directory + "/slide-" + amount + ".png"));
+                        test.grabToImage(result => saved = result.saveToFile(directory + "/fade-" + amount + ".png"));
                         tryCompare(test, "saved", true, 2000);
                     }
                 }
+                panel.launcherAction("query", "> echo ghOSt");
+                popup.reveal = 1;
+                compare(panel.opacity, 1);
+                wait(250);
+                compare(panel.height, 136);
+                compare(panel.mapToItem(test, 0, 0).y, 0);
+                compare(Motion.topMargin("launcher", .3, 136), 0);
                 popup.page = "none";
                 popup.reveal = .5;
                 // Other popups slide and fade; nothing scales.
@@ -87,8 +105,8 @@ ShellRoot {
                 compare(panel.transform[0].y, 0);
                 for (const amount of [0, .5, 1])
                     compare(Motion.topMargin("launcher", amount, height), 0);
-                compare(Motion.windowLead("launcher"), 54);
-                console.info("PASS: launcher slides from above screen to y54 at constant 560x328, no fade or scale; other popup motion retained");
+                compare(Motion.windowLead("launcher"), 0);
+                console.info("PASS: launcher fades in place and expands downward from the bar; media slide and other popup motion retained");
             }
         }
     }

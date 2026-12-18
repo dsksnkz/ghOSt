@@ -22,11 +22,10 @@ hl.config({
     },
     misc = {
         focus_on_activate = false,
-        font_family = "Adwaita Sans",
+        font_family = "Google Sans",
         disable_hyprland_logo = true,
         disable_splash_rendering = true,
         force_default_wallpaper = 0,
     },
 })
 hl.window_rule({ match = { class = "kitty" }, fullscreen_state = 0 })
-hl.window_rule({ name = "ghost-clipse", match = { class = "^clipse$" }, float = true, size = { 900, 600 }, center = true, fullscreen_state = "0 0", suppress_event = "maximize" })
