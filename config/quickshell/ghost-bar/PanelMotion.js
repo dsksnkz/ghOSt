@@ -18,6 +18,16 @@ function windowLead(page) {
     return page === "media" ? railGap : 0;
 }
 
+// Launcher content is 44px bar + 12px gap + four 48px rows and their gaps,
+// plus the 32px frame padding. The window keeps this height while the content
+// expands inside it: resizing a layer surface every frame makes the compositor
+// stretch and jump the whole panel instead of animating smoothly.
+var launcherHeight = 304;
+
+function windowHeight(page, contentHeight) {
+    return page === "launcher" ? launcherHeight : contentHeight;
+}
+
 // Fractional content offset inside the still window: hidden above at 0, resting at 1.
 function slideOffset(page, reveal, height) {
     if (page !== "media")

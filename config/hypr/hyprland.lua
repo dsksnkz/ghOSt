@@ -176,7 +176,7 @@ hl.bind(mod .. " + I", hl.dsp.exec_cmd("quickshell ipc -c ghost-bar call bar set
 hl.bind(mod .. " + V", hl.dsp.exec_cmd("quickshell ipc -c ghost-bar call bar toggle clipboard"))
 hl.bind(mod .. " + N", hl.dsp.exec_cmd("swaync-client --toggle-panel"))
 hl.bind(mod .. " + L", hl.dsp.exec_cmd("hyprlock"))
-hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("python3 ~/.config/quickshell/ghost-bar/capture.py"))
+hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("python3 ~/.config/quickshell/ghost-bar/screenshot.py region"))
 hl.bind(mod .. " + SHIFT + P", hl.dsp.exec_cmd("quickshell ipc -c ghost-bar call bar toggle session"))
 hl.bind(mod .. " + Q", hl.dsp.window.close())
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen())

@@ -29,6 +29,7 @@ Panel 1.0 Panel.qml
 Label 1.0 Label.qml
 Key 1.0 Key.qml
 HoverPlate 1.0 HoverPlate.qml
+ScreenshotPreview 1.0 ScreenshotPreview.qml
 G2Surface 1.0 G2Surface.qml
 G2Image 1.0 G2Image.qml
 FadeLabel 1.0 FadeLabel.qml

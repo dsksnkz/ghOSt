@@ -36,6 +36,12 @@ ShellRoot {
             function checkMotion() {
                 compare(Motion.duration("launcher", false, 220), 150);
                 compare(Motion.duration("launcher", true, 220), 0);
+                // The launcher surface never resizes while results animate:
+                // its window stays at the full expanded height and the visible
+                // content (and input mask) grows inside it.
+                compare(Motion.windowHeight("launcher", 76), 304);
+                compare(Motion.windowHeight("launcher", 304), 304);
+                compare(Motion.windowHeight("audio", 136), 136);
                 compare(Motion.duration("audio", false, 220), 220);
                 wait(100);
                 compare(panel.height, 76);

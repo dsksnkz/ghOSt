@@ -13,7 +13,7 @@ PanelWindow {
     required property var notificationWindow
 
     // The right-click menu closes on any click outside it, like a desktop context menu.
-    readonly property bool pageOpened: panelWindow.opened && ["media", "launcher", "context"].includes(panelWindow.page)
+    readonly property bool pageOpened: panelWindow.opened && ["media", "launcher", "context", "screenshot"].includes(panelWindow.page)
     property int presses: 0
     function status() {
         return {

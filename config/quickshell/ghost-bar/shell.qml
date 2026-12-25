@@ -203,6 +203,10 @@ ShellRoot {
             if (screen)
                 Desk.toggle(name, screen.name, screen.width - 420 * Theme.scaleFor(screen));
         }
+        function screenshot(path: string): void {
+            const screen = Hyprland.focusedMonitor?.name ?? root.connectedScreens[0]?.name ?? "";
+            Desk.showScreenshot(path, screen);
+        }
         function close(): void {
             Desk.close();
         }

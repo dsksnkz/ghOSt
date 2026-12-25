@@ -5,7 +5,8 @@ All code needed by the current ghOSt rail/menus/calendar/Settings is published i
 ## Layout
 
 - `shell.qml`: native windows, shared focus/dismissal and public IPC entry points.
-- `Rail.qml`, `Workspaces.qml`, `WorkspaceWheel.js`: rail controls and workspace projection/input.
+- `Rail.qml`, `Workspaces.qml`, `WorkspaceWheel.js`: rail controls, two-lobed workspace bridge morphs and workspace projection/input.
+- `ScreenshotPreview.qml`, `screenshot.py`: saved screenshot wrapper and the transient rail thumbnail with its action menu.
 - `NetworkMenu.qml`, `BluetoothMenu.qml`, `AirPods.qml`, `network.py`, `airpods.py`: Wi-Fi and Bluetooth menus under the top bar icons; `Dismissal.qml` closes open surfaces on an outside click.
 - `CalendarWindow.qml`, `CalendarPanel.qml`, `WeatherGlyph.qml`: complete calendar, instrumentation and motion.
 - `SettingsWindow.qml`, `SettingsPanel.qml`, `Settings.qml`, `settings_backend.py`: native Settings, navigation, validated actions and persistence.

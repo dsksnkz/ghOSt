@@ -5,6 +5,7 @@ local ghost = home .. "/.local/bin/ghost"
 local bar = "quickshell ipc -c ghost-bar call bar "
 local config = os.getenv("XDG_CONFIG_HOME") or (home .. "/.config")
 local scroll = "python3 " .. string.format("%q", config .. "/quickshell/ghost-bar/workspace_scroll.py")
+local screenshot = "python3 " .. string.format("%q", config .. "/quickshell/ghost-bar/screenshot.py")
 
 local function bind(key, action, options)
     pcall(hl.unbind, key)
@@ -61,10 +62,10 @@ bind("SUPER + SHIFT + F", hl.dsp.window.move({ workspace = "special:ai" }))
 bind("SUPER + SHIFT + G", hl.dsp.window.move({ workspace = "special:music" }))
 
 -- Screenshots
-run("SUPER + SHIFT + S", "hyprshot -m region", { locked = true })
-run("SHIFT + Print", "hyprshot -m region", { locked = true })
-run("SUPER + Print", "hyprshot -m output -m active", { locked = true })
-run("SUPER + SHIFT + Print", "hyprshot -m output -m active", { locked = true })
+run("SUPER + SHIFT + S", screenshot .. " region", { locked = true })
+run("SHIFT + Print", screenshot .. " region", { locked = true })
+run("SUPER + Print", screenshot .. " output active", { locked = true })
+run("SUPER + SHIFT + Print", screenshot .. " output active", { locked = true })
 
 -- Media and hardware keys
 run("XF86AudioPause", "playerctl play-pause", { locked = true })

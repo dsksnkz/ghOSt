@@ -60,7 +60,18 @@ Item {
     function open(name, item) {
         const center = item.mapToItem(bar, item.width / 2, 0).x;
         // Panel width, design units: the Wi-Fi and Bluetooth menus are wider.
-        const panel = name === "network" || name === "bluetooth" || name === "battery" ? 430 : 392;
+        const panel = name === "screenshot" ? 180 : name === "network" || name === "bluetooth" || name === "battery" ? 430 : 392;
+        if (name === "screenshot") {
+            const middle = item.mapToItem(bar, item.width / 2, item.height / 2);
+            const thumbWidth = item.width * designScale;
+            const thumbHeight = item.height * designScale;
+            Desk.screenshotThumbRect = {
+                x: middle.x - thumbWidth / 2,
+                y: middle.y - thumbHeight / 2,
+                width: thumbWidth,
+                height: thumbHeight
+            };
+        }
         Desk.toggle(name, screenName, Math.max(6, Math.min(width - (panel + 6) * designScale, center - panel / 2 * designScale)), center);
     }
     Item {
@@ -104,6 +115,15 @@ Item {
                         height: 28
                         onExpanded: bar.open("media", this)
                     }
+                }
+                ScreenshotPreview {
+                    x: controls.width - 229 - 16 - width + 4
+                    y: (Theme.railHeight - height) / 2 - 2
+                    width: 40
+                    height: 24
+                    path: Desk.screenshotPath !== "" && (Desk.screenshotScreen === "" || Desk.screenshotScreen === bar.screenName) ? Desk.screenshotPath : ""
+                    onOpenRequested: Desk.openScreenshot()
+                    onMenuRequested: bar.open("screenshot", this)
                 }
                 Key {
                     hoverFeedback: false

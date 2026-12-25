@@ -216,14 +216,17 @@ Item {
             const shape = Geometry.drop(wheel.position, count, wheel.pillPitch, wheel.pillCentreX, radius, wheel.travel);
             if (!shape.head)
                 return;
-            // A dot the drop rests on is covered; one it has just left grows back out
-            // of the shrinking tail, so the grey never shows as a halo around the white.
+            // Keep the grey base dot visible while a white lobe is smaller than it,
+            // then hide it when the white lobe fully covers the dot.
             for (let i = 0; i < count; i++) {
                 const x = shape.dots[i];
                 let size = radius;
-                if (shape.tail && Math.abs(x - shape.tail.x) < radius)
-                    size = radius * Geometry.smoothstep(1 - shape.tail.r / radius);
-                if (Math.abs(x - shape.head.x) < shape.head.rx * .92)
+                if (shape.tail && shape.tail.r >= radius * .98
+                        && Math.abs(x - shape.tail.x) < .5)
+                    size = 0;
+                if (shape.head && shape.head.rx >= radius * .98
+                        && shape.head.ry >= radius * .98
+                        && Math.abs(x - shape.head.x) < .5)
                     size = 0;
                 if (size < .2)
                     continue;

@@ -36,14 +36,18 @@ assert.equal(settled.bridge,null);
 assert.equal(settled.wrap,false);
 assert.ok(Math.abs(settled.head.x-dots[2])<1e-9);
 assert.ok(Math.abs(settled.head.rx-6)<1e-9&&Math.abs(settled.head.ry-6)<1e-9);
-// Mid-step: the head stretches along travel, the tail holds the dot it left and
-// the waist between them pinches.
+// Mid-step: both neighbouring dots are full white lobes joined by a pinched waist.
 const half=geometry.drop(2.5,5,20,49.5,6,1);
-assert.ok(Math.abs(half.head.x-(dots[2]+10))<1e-9);
-assert.ok(half.head.rx>6&&half.head.ry>=6);
-assert.ok(half.tail&&Math.abs(half.tail.x-dots[2])<1e-9);
-assert.ok(half.bridge&&half.bridge.waist<half.tail.r&&half.bridge.waist<half.head.ry);
-assert.ok(half.head.ry>geometry.drop(2.9,5,20,49.5,6,1).head.ry);
+assert.ok(Math.abs(half.head.x-dots[3])<1e-9);
+assert.ok(Math.abs(half.head.rx-6)<1e-9&&Math.abs(half.head.ry-6)<1e-9);
+assert.ok(half.tail&&Math.abs(half.tail.x-dots[2])<1e-9&&Math.abs(half.tail.r-6)<1e-9);
+assert.ok(half.bridge&&Math.abs(half.bridge.waist-3)<1e-9);
+assert.ok(half.bridge.waist<half.tail.r&&half.bridge.waist<half.head.ry);
+// The arriving lobe grows first; the departing lobe is released after the midpoint.
+const quarter=geometry.drop(2.25,5,20,49.5,6,1);
+const late=geometry.drop(2.75,5,20,49.5,6,1);
+assert.ok(quarter.head.rx<6&&quarter.tail.r>5.9);
+assert.ok(late.head.rx>5.9&&late.tail.r<4);
 // A step back is the exact mirror of a step forward.
 for(const t of [.05,.2,.5,.75,.95]) {
     const forward=geometry.drop(2+t,5,20,49.5,6,1);

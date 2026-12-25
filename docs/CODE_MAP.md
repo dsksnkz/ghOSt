@@ -28,7 +28,8 @@ avoidance. The historical `config/hypr/hyprland.lua` is not a deployment templat
 | Calendar systems | `CalendarPanel.qml`, `metrics.py` | Middle column: Wi-Fi, Bluetooth and battery service rows, then memory, storage and CPU meters with captions |
 | Calendar sound | `SoundPanel.qml` | Right column: PipeWire output/microphone levels, mute keys, device cycling, and EasyEffects bypass/preset control with a fixture mode for previews |
 | Rail hover | `HoverPlate.qml`, `Rail.qml` | Flat macOS-style hover plate on the right-hand keys: one spring for fade and scale, a press squash, and a plate that stays lit while its panel is open |
-| Desktop indicator | `Workspaces.qml`, `WorkspaceWheel.js` | Rail desktop counter in both styles; the ring, projection and drop geometry stay in the JS module |
+| Desktop indicator | `Workspaces.qml`, `WorkspaceWheel.js` | Rail desktop counter in both styles; the ring, projection and two-lobed bridge geometry stay in the JS module |
+| Screenshot preview | `ScreenshotPreview.qml`, `screenshot.py`, `Desk.qml`, `Rail.qml` | Saves captures, announces saved paths to the rail, and shows the transient thumbnail with open/crop/delete actions |
 | Lock | `lock.qml`, `lock/` | Session lock/authentication ownership separated from visual scene components |
 | SDDM theme | `config/sddm/ghost/` | Standalone login greeter, not installed by ghOSt; see [sddm.md](sddm.md) |
 
@@ -54,6 +55,7 @@ QT_QUICK_BACKEND=software python3 scripts/verify_surface_compile.py
 python3 scripts/verify_wallpaper_picker.py
 python3 scripts/verify_launcher_motion.py
 python3 scripts/verify_workspace_pills.py
+QT_QUICK_BACKEND=software python3 scripts/verify_screenshot.py
 python3 scripts/verify_rail_hover.py
 python3 scripts/verify_calendar_system.py
 python3 scripts/verify_calendar_sound.py

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.UPower
 import "PanelMotion.js" as Motion
@@ -112,7 +113,7 @@ Item {
     // Keep the launcher frame full-size even before its Loader has completed.
     // Calendar and media draw their own header inside the page.
     // The Wi-Fi, Bluetooth and battery menus draw their own header too, on the usual panel frame.
-    readonly property bool menuPage: popup.page === "network" || popup.page === "bluetooth" || popup.page === "battery" || popup.page === "context"
+    readonly property bool menuPage: popup.page === "network" || popup.page === "bluetooth" || popup.page === "battery" || popup.page === "context" || popup.page === "screenshot"
     readonly property bool ownHeader: popup.page === "calendar" || popup.page === "media" || popup.page === "clipboard" || menuPage
     // Launcher reports its own collapsed/expanded height (search bar only
     // until a query reveals results); add the 16px frame padding around it.
@@ -242,6 +243,7 @@ Item {
                     media: mediaPage,
                     battery: batteryPage,
                     context: contextPage,
+                    screenshot: screenshotPage,
                     clipboard: clipboardPage
                 })[popup.page] || null
             onLoaded: {
@@ -466,6 +468,67 @@ Item {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: content.previewMode ? null : entry.modelData.run()
+                    }
+                }
+            }
+        }
+    }
+    // Right-click menu on the screenshot thumbnail.
+    Component {
+        id: screenshotPage
+        Column {
+            id: screenshotMenu
+            width: body.width
+            topPadding: 6
+            bottomPadding: 6
+            Repeater {
+                model: [
+                    {label: "Open", icon: "open-in-new", danger: false, run: () => Desk.openScreenshot()},
+                    {label: "Crop", icon: "edit", danger: false, run: () => Desk.cropScreenshot()},
+                    {label: "Delete", icon: "close", danger: true, run: () => Desk.deleteScreenshot()}
+                ]
+                Rectangle {
+                    id: screenshotEntry
+                    required property var modelData
+                    x: 6
+                    width: screenshotMenu.width - 12
+                    height: 34
+                    radius: 6
+                    color: screenshotEntryArea.containsMouse
+                        ? (screenshotEntry.modelData.danger ? "#3a1b1b" : "#262626")
+                        : "transparent"
+                    Accessible.role: Accessible.MenuItem
+                    Accessible.name: modelData.label
+                    Row {
+                        x: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 10
+                        SvgIcon {
+                            id: screenshotEntryIcon
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 16
+                            height: 16
+                            name: screenshotEntry.modelData.icon
+                            layer.enabled: screenshotEntry.modelData.danger
+                            layer.effect: MultiEffect {
+                                colorization: 1
+                                colorizationColor: "#ff5c5c"
+                            }
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: screenshotEntry.modelData.label
+                            font.family: Theme.font
+                            font.pixelSize: 13
+                            color: screenshotEntry.modelData.danger ? "#ff5c5c" : "#ffffff"
+                        }
+                    }
+                    MouseArea {
+                        id: screenshotEntryArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: content.previewMode ? null : screenshotEntry.modelData.run()
                     }
                 }
             }

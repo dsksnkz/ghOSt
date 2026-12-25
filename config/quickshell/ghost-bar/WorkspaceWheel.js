@@ -45,11 +45,11 @@ function smoothstep(t) {
     t = Math.max(0, Math.min(1, t));
     return t * t * (3 - 2 * t);
 }
-// One drop of light between the dots. Water clings before it moves: the drop swells
-// out of the dot it leaves, stretches into a waist and pinches off as it lands.
-// Direction only decides which dot is behind the other, so a step back mirrors a
-// step forward exactly. The row does not wrap on screen, so a ring wrap becomes a
-// leave-and-land instead of a slide across every dot.
+// The active light joins the two neighbouring dots into one liquid bridge. The
+// arriving lobe grows over the first half, both lobes fill the middle frame, then
+// the departing lobe lets go. Direction only decides which dot is behind the other,
+// so a step back mirrors a step forward exactly. The row does not wrap on screen,
+// so a ring wrap becomes a leave-and-land instead of a slide across every dot.
 function drop(position, count, pitch, centreX, radius, direction) {
     if (count < 1) return {nearest: 0, dots: [], head: null, tail: null, bridge: null, wrap: false};
     var positions = pills(count, pitch, centreX);
@@ -81,29 +81,20 @@ function drop(position, count, pitch, centreX, radius, direction) {
     }
     var startX = positions[source];
     var endX = positions[target];
-    var stretch = Math.sin(Math.PI * t);
-    // Water is pulled out of the dot it leaves: the head swells into being over the
-    // first third of the step rather than sliding out already full.
-    var emerge = .42 + .58 * smoothstep(Math.min(1, t * 2.6));
-    // The head is squeezed wider along the direction of travel as it pulls away.
-    var ry = radius * emerge * (1 + .1 * stretch);
-    result.head = {
-        x: startX + (endX - startX) * t,
-        rx: ry * (1 + .55 * stretch),
-        ry: ry
-    };
-    // Surface tension holds the tail, then lets go late and all at once.
-    var tailRadius = radius * Math.pow(1 - t, .65);
-    if (tailRadius > .3) {
-        result.tail = {x: startX, r: tailRadius};
-        var gap = Math.min(1, Math.abs(result.head.x - startX) / (2 * radius));
+    // Both ends fill by the midpoint; afterwards the old end is released.
+    var targetRadius = radius * smoothstep(Math.min(1, t * 2));
+    var sourceRadius = radius * (1 - smoothstep(Math.max(0, t * 2 - 1)));
+    result.head = {x: endX, rx: targetRadius, ry: targetRadius};
+    if (sourceRadius > .3)
+        result.tail = {x: startX, r: sourceRadius};
+    if (sourceRadius > .3 && targetRadius > .3) {
         result.bridge = {
             x1: startX,
-            x2: result.head.x,
-            r1: tailRadius,
-            r2: result.head.ry,
-            // A full capsule when the dots touch, a pinched waist once they part.
-            waist: Math.min(tailRadius, result.head.ry) * (1 - .72 * smoothstep(gap))
+            x2: endX,
+            r1: sourceRadius,
+            r2: targetRadius,
+            // Pinched waist between the two lobes, like the reference morph.
+            waist: Math.min(sourceRadius, targetRadius) * .5
         };
     }
     return result;
