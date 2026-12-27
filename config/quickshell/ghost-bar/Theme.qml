@@ -40,6 +40,7 @@ QtObject {
     readonly property color cream: text
     readonly property color blue: text
     // Wi-Fi, Bluetooth and battery menus share one spacing scale, by element class.
+    readonly property int clipboardWidth: 440
     readonly property int menuWidth: 430
     readonly property int menuEdge: 32          // Left and right margin of every row.
     readonly property int menuTop: 30           // Header icon and title top.

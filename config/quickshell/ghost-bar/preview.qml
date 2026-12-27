@@ -73,7 +73,7 @@ ShellRoot {
                 }
                 x: frame.width / 2 - width / 2
                 y: controller.page === "calendar" ? 68 : controller.page === "clipboard" ? Math.max(0, (frame.height - panel.height) / 2) : controller.page === "launcher" ? Math.max(0, (frame.height - 76) / 2) : 54
-                width: controller.page === "calendar" ? Theme.calendarWidth(frame.width, frame.height) : controller.page === "clipboard" ? 620 : controller.page === "launcher" ? 560 : 392
+                width: controller.page === "calendar" ? Theme.calendarWidth(frame.width, frame.height) : controller.page === "clipboard" ? Theme.clipboardWidth : controller.page === "launcher" ? 560 : 392
                 height: implicitHeight
                 visible: !["rail", "icons", "settings", "notification"].includes(controller.page)
                 popup: QtObject {

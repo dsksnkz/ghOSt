@@ -5,8 +5,8 @@ import Quickshell
 ShellRoot {
     FloatingWindow {
         visible: true
-        implicitWidth: 620
-        implicitHeight: 500
+        implicitWidth: 440
+        implicitHeight: 300
         color: "#191919"
         TestCase {
             id: test

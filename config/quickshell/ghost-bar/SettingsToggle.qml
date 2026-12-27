@@ -4,30 +4,71 @@ Key {
     id: toggle
 
     property bool checked: false
+    // Every flip adds a clockwise quarter of a half-turn: on goes to a
+    // diamond (45°); off continues clockwise to the next square (90°).
+    property real turn: 0
+    property bool ready: false
+    property color fill: checked ? "#f2f2f2" : "#262626"
+    property color stroke: checked ? "#f2f2f2" : "#7c7c7c"
 
     signal toggled(bool value)
 
-    implicitWidth: 54
-    implicitHeight: 20
-    radius: 10
-    color: "#555555"
+    implicitWidth: 28
+    implicitHeight: 28
+    radius: 7
+    color: "transparent"
     Accessible.role: Accessible.CheckBox
     Accessible.checked: checked
     onClicked: toggled(!checked)
 
-    G2Surface {
-        x: toggle.checked ? 26 : 2
-        y: 2
-        width: 26
-        height: 16
-        radius: 8
-        color: "#c2c2c2"
+    Component.onCompleted: {
+        turn = checked ? 45 : 0;
+        ready = true;
+    }
 
-        Behavior on x {
-            NumberAnimation {
-                duration: Theme.reducedMotion ? 0 : 120
-                easing.type: Easing.OutCubic
-            }
+    onCheckedChanged: {
+        if (!ready) {
+            turn = checked ? 45 : 0;
+            return;
         }
+        turn = checked ? Math.floor(turn / 90) * 90 + 45 : Math.ceil(turn / 90) * 90;
+    }
+
+    Behavior on turn {
+        enabled: toggle.ready
+        NumberAnimation {
+            duration: Theme.reducedMotion ? 0 : 230
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: [0.22, 1, 0.36, 1, 1, 1]
+        }
+    }
+
+    Behavior on fill {
+        ColorAnimation {
+            duration: Theme.reducedMotion ? 0 : 230
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: [0.22, 1, 0.36, 1, 1, 1]
+        }
+    }
+
+    Behavior on stroke {
+        ColorAnimation {
+            duration: Theme.reducedMotion ? 0 : 230
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: [0.22, 1, 0.36, 1, 1, 1]
+        }
+    }
+
+    G2Surface {
+        objectName: "settings-toggle-box"
+        anchors.centerIn: parent
+        width: 24
+        height: 24
+        radius: 6
+        smoothing: 0.6
+        color: toggle.fill
+        border.width: 1.5
+        border.color: toggle.stroke
+        rotation: toggle.turn
     }
 }

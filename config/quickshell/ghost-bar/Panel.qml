@@ -64,7 +64,7 @@ PanelWindow {
         return Math.round(Motion.topMargin(page, reveal, implicitHeight) * factor);
     }
     margins.left: page === "calendar" || page === "launcher" || page === "clipboard" ? Math.round((screen.width - implicitWidth) / 2) : Math.round(Math.max(6, Math.min(screen.width - implicitWidth - 6, Desk.panelX)))
-    implicitWidth: Math.round(Math.min(page === "launcher" ? 560 : page === "clipboard" ? 620 : page === "media" ? 420 : page === "screenshot" ? 180 : page === "network" || page === "bluetooth" || page === "battery" ? 430 : page === "context" ? 220 : 392, (screen.width - 12) / factor) * factor)
+    implicitWidth: Math.round(Math.min(page === "launcher" ? 560 : page === "clipboard" ? Theme.clipboardWidth : page === "media" ? 420 : page === "screenshot" ? 180 : page === "network" || page === "bluetooth" || page === "battery" ? 430 : page === "context" ? 220 : 392, (screen.width - 12) / factor) * factor)
     implicitHeight: Math.ceil(Motion.windowHeight(page, content.implicitHeight + Motion.windowLead(page)) * factor)
     // The launcher's window is already full-size; keep input to the visible
     // bar/results so the transparent area below never swallows clicks.

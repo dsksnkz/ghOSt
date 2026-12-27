@@ -25,6 +25,7 @@ avoidance. The historical `config/hypr/hyprland.lua` is not a deployment templat
 | Settings pages | `SettingsPanel.qml`, `Settings.qml`, `settings_backend.py` | Page controls, bounded state refresh, and explicit system actions |
 | Wallpaper browsing | `WallpaperPicker.qml` | Dark image/folder browser, bounded thumbnails and selection preview; only confirmation emits an apply request |
 | Calendar/menus/rail | `CalendarPanel.qml`, `CalendarWindow.qml`, `SoundPanel.qml`, `NetworkMenu.qml`, `BluetoothMenu.qml`, `Rail.qml` | Their corresponding surfaces; shared icons and corner components stay separate |
+| Clipboard and toggles | `ClipboardPanel.qml`, `SettingsToggle.qml`, `toggle-preview.qml` | Compact clipboard list and footer hints; rotating square toggle with a small clickable preview |
 | Calendar systems | `CalendarPanel.qml`, `metrics.py` | Middle column: Wi-Fi, Bluetooth and battery service rows, then memory, storage and CPU meters with captions |
 | Calendar sound | `SoundPanel.qml` | Right column: PipeWire output/microphone levels, mute keys, device cycling, and EasyEffects bypass/preset control with a fixture mode for previews |
 | Rail hover | `HoverPlate.qml`, `Rail.qml` | Flat macOS-style hover plate on the right-hand keys: one spring for fade and scale, a press squash, and a plate that stays lit while its panel is open |

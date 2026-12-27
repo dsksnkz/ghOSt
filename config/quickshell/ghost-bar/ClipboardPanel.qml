@@ -13,18 +13,19 @@ Item {
     readonly property string stateDir: Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"
     readonly property string pinDir: stateDir + "/ghost/clipboard-pins"
 
-    // Geometry: numbered rows inside a rounded dark panel, footer hint strip.
-    readonly property int rowHeight: 44
-    readonly property int rowGap: 4
+    // Geometry: compact numbered rows and a tight footer hint line.
+    implicitWidth: 440
+    readonly property int rowHeight: 32
+    readonly property int rowGap: 2
     readonly property int rowStride: rowHeight + rowGap
-    readonly property int maxRows: 6
-    readonly property int emptyHeight: 88
-    readonly property int topPadding: 12
-    readonly property int bottomPadding: 10
-    readonly property int searchHeight: 40
-    readonly property int searchGap: 8
-    readonly property int footerGap: 10
-    readonly property int footerHeight: 44
+    readonly property int maxRows: 5
+    readonly property int emptyHeight: 48
+    readonly property int topPadding: 8
+    readonly property int bottomPadding: 5
+    readonly property int searchHeight: 30
+    readonly property int searchGap: 6
+    readonly property int footerGap: 4
+    readonly property int footerHeight: 20
     readonly property int motionDuration: 180
 
     property var pins: []
@@ -436,25 +437,25 @@ Item {
     G2Surface {
         id: searchBar
         visible: root.searchOpen
-        x: 12
+        x: 8
         y: root.topPadding
-        width: parent.width - 24
+        width: parent.width - 16
         height: root.searchHeight
-        radius: 12
+        radius: 9
         smoothing: 0.6
         color: "#252525"
         Icon {
-            x: 14
+            x: 10
             anchors.verticalCenter: parent.verticalCenter
-            width: 18
-            height: 18
+            width: 14
+            height: 14
             name: "search"
             ink: "#858585"
         }
         Controls.TextField {
             id: searchField
-            x: 42
-            width: parent.width - 58
+            x: 30
+            width: parent.width - 40
             height: parent.height
             padding: 0
             text: root.query
@@ -462,7 +463,7 @@ Item {
             placeholderText: "Search clipboard"
             placeholderTextColor: "#858585"
             font.family: Theme.textFont
-            font.pixelSize: 14
+            font.pixelSize: 12
             selectByMouse: true
             selectionColor: Theme.text
             selectedTextColor: Theme.base
@@ -501,9 +502,9 @@ Item {
 
             G2Surface {
                 anchors.fill: parent
-                anchors.leftMargin: 10
-                anchors.rightMargin: 10
-                radius: 12
+                anchors.leftMargin: 6
+                anchors.rightMargin: 6
+                radius: 9
                 smoothing: 0.6
                 color: row.selected ? "#2b2b2b" : (rowMouse.containsMouse ? "#222222" : "transparent")
                 border.width: row.selected ? 1 : 0
@@ -522,31 +523,31 @@ Item {
             }
 
             Label {
-                x: 22
-                width: 22
+                x: 12
+                width: 16
                 anchors.verticalCenter: parent.verticalCenter
                 horizontalAlignment: Text.AlignRight
                 text: String(row.index + 1)
                 color: row.selected ? Theme.text : Theme.muted
-                font.pixelSize: 12
+                font.pixelSize: 10
             }
 
             Label {
-                x: 54
-                width: parent.width - 54 - 76
+                x: 34
+                width: parent.width - 34 - 58
                 anchors.verticalCenter: parent.verticalCenter
                 text: Model.label(row.modelData)
                 color: row.selected ? Theme.text : "#d8d8d8"
-                font.pixelSize: 14
+                font.pixelSize: 12
                 elide: Text.ElideRight
             }
 
             Icon {
                 id: returnIcon
-                x: parent.width - 64
+                x: parent.width - 50
                 anchors.verticalCenter: parent.verticalCenter
-                width: 18
-                height: 18
+                width: 14
+                height: 14
                 visible: row.selected
                 name: "return"
                 ink: Theme.text
@@ -554,18 +555,18 @@ Item {
 
             Icon {
                 id: pinIcon
-                x: parent.width - 38
+                x: parent.width - 30
                 anchors.verticalCenter: parent.verticalCenter
-                width: 18
-                height: 18
+                width: 14
+                height: 14
                 name: "pin"
                 ink: Theme.text
                 opacity: row.modelData.pin ? 1 : 0.28
             }
 
             MouseArea {
-                x: row.width - 50
-                width: 40
+                x: row.width - 40
+                width: 34
                 height: parent.height
                 hoverEnabled: true
                 onClicked: root.togglePin(row.modelData)
@@ -580,7 +581,7 @@ Item {
         visible: root.entries.length === 0
         text: root.query !== "" ? "No matching clipboard entries" : root.pinsView ? "No pinned items" : "Clipboard is empty"
         color: Theme.muted
-        font.pixelSize: 13
+        font.pixelSize: 11
     }
 
     Item {
@@ -591,9 +592,9 @@ Item {
         height: root.footerHeight
 
         Rectangle {
-            x: 12
+            x: 8
             y: 0
-            width: parent.width - 24
+            width: parent.width - 16
             height: 1
             color: Theme.line
             opacity: 0.7
@@ -601,14 +602,14 @@ Item {
 
         Row {
             anchors.centerIn: parent
-            spacing: 14
+            spacing: 9
 
             Row {
-                spacing: 4
+                spacing: 3
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 14
-                    height: 14
+                    width: 11
+                    height: 11
                     name: "return"
                     ink: Theme.text
                 }
@@ -616,15 +617,15 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Copy"
                     color: Theme.muted
-                    font.pixelSize: 11
+                    font.pixelSize: 9
                 }
             }
             Row {
-                spacing: 4
+                spacing: 3
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 14
-                    height: 14
+                    width: 11
+                    height: 11
                     name: "backspace"
                     ink: Theme.text
                 }
@@ -632,45 +633,45 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Delete"
                     color: Theme.muted
-                    font.pixelSize: 11
+                    font.pixelSize: 9
                 }
             }
             Row {
-                spacing: 4
+                spacing: 3
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "/"
                     color: Theme.text
-                    font.pixelSize: 11
+                    font.pixelSize: 9
                 }
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Search"
                     color: Theme.muted
-                    font.pixelSize: 11
+                    font.pixelSize: 9
                 }
             }
             Row {
-                spacing: 4
+                spacing: 3
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "p"
                     color: Theme.text
-                    font.pixelSize: 11
+                    font.pixelSize: 9
                 }
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Pin"
                     color: Theme.muted
-                    font.pixelSize: 11
+                    font.pixelSize: 9
                 }
             }
             Row {
-                spacing: 4
+                spacing: 3
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 14
-                    height: 14
+                    width: 11
+                    height: 11
                     name: "arrow-forward"
                     ink: Theme.text
                 }
@@ -678,7 +679,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.pinsView ? "show all" : "show pins"
                     color: Theme.muted
-                    font.pixelSize: 11
+                    font.pixelSize: 9
                 }
             }
         }
