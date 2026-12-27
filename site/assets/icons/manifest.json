@@ -12,6 +12,10 @@
     "category": "Connections"
   },
   {
+    "name": "airplane",
+    "category": "Connections"
+  },
+  {
     "name": "ethernet",
     "category": "Connections"
   },

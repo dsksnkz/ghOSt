@@ -300,11 +300,13 @@ Item {
             Networking.wifiEnabled = false;
             if (Desk.adapter)
                 Desk.adapter.enabled = false;
+            Desk.airplaneMode = true;
         } else {
             Networking.wifiEnabled = airplaneSnapshot?.wifi ?? true;
             if (Desk.adapter)
                 Desk.adapter.enabled = airplaneSnapshot?.bluetooth ?? true;
             airplaneSnapshot = null;
+            Desk.airplaneMode = false;
         }
     }
     function openWallpaperPicker() {

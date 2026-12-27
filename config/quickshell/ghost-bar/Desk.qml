@@ -14,6 +14,7 @@ Singleton {
     id: root
     property string panel: ""
     property string panelScreen: ""
+    property bool airplaneMode: false
     property real panelX: 0
     property real panelCenter: 0          // Centre x of the bar button that opened the panel.
     property string notice: ""

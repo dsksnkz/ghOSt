@@ -63,6 +63,19 @@ ShellRoot {
                     compare(Desk.panel, "calendar");
                     Desk.close();
                 }
+                // Airplane mode fades the clock and flies the plane left to right into its slot.
+                const indicator = findChild(rail, "rail-airplane-indicator");
+                const plane = findChild(rail, "rail-airplane-icon");
+                verify(indicator !== null && plane !== null);
+                const restingX = (indicator.width - plane.width) / 2;
+                Desk.airplaneMode = true;
+                tryVerify(() => plane.x < restingX - 5, 250);
+                tryVerify(() => Math.abs(plane.x - restingX) < 0.5, 2500);
+                tryVerify(() => clock.opacity < 0.01, 2500);
+                tryVerify(() => indicator.opacity > 0.99, 2500);
+                Desk.airplaneMode = false;
+                tryVerify(() => clock.opacity > 0.99, 2500);
+                tryVerify(() => !indicator.visible, 2500);
                 console.info("PASS: center contains only clock, exact centering at two widths and calendar click retained");
             }
         }

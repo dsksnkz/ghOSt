@@ -6,7 +6,7 @@ ShellRoot {
     FloatingWindow {
         visible: true
         implicitWidth: 440
-        implicitHeight: 300
+        implicitHeight: 360
         color: "#191919"
         TestCase {
             id: test
@@ -34,6 +34,15 @@ ShellRoot {
                 panel.beginSession();
                 wait(220);
                 compare(panel.entries.length, 5);
+                compare(panel.width, 440);
+                verify(panel.rowHeight >= 42);
+                verify(panel.footerHeight >= 30);
+                const rowText = findChild(panel, "clipboard-row-text");
+                verify(rowText !== null);
+                compare(rowText.font.pixelSize, 14);
+                const searchText = findChild(panel, "clipboard-search-field");
+                verify(searchText !== null);
+                compare(searchText.font.pixelSize, 14);
                 verify(panel.entries[0].pin);
                 compare(panel.entries[0].preview, "pinned note");
                 compare(panel.currentIndex, 0);

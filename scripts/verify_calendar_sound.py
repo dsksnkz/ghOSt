@@ -45,9 +45,9 @@ with tempfile.TemporaryDirectory(prefix="ghost-calendar-sound-") as directory:
         # Microphone level 80%: white fill at x 680, grey track at x 772, y 227.
         assert near(680, 227, (244, 244, 244)), image.getpixel((680, 227))
         assert near(772, 227, (46, 46, 46)), image.getpixel((772, 227))
-        # EasyEffects switch on: white track, dark knob, global y 274–294.
-        assert near(754, 284, (244, 244, 244)), image.getpixel((754, 284))
-        assert near(778, 284, (15, 15, 15)), image.getpixel((778, 284))
+        # EasyEffects switch on: the square rotates to a white diamond, global y 273–299.
+        assert near(774, 286, (242, 242, 242)), image.getpixel((774, 286))
+        assert near(755, 286, (15, 15, 15)), image.getpixel((755, 286))
         # Header, selectors and open button paint text in every block.
         for box in ((552, 112, 788, 136), (552, 140, 788, 162),
                     (552, 190, 788, 214), (552, 302, 788, 326),

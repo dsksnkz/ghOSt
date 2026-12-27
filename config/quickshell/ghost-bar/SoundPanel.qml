@@ -308,31 +308,9 @@ Item {
         onTriggered: sound.refresh()
     }
 
-    component SoundSwitch: Key {
+    // EasyEffects uses the same rotating square switch as the rest of ghOSt.
+    component SoundSwitch: SettingsToggle {
         id: toggle
-        property bool checked: false
-        signal toggled(bool value)
-        width: 38
-        height: 20
-        radius: 10
-        color: toggle.checked ? Theme.text : "#2e2e2e"
-        Accessible.role: Accessible.CheckBox
-        Accessible.checked: toggle.checked
-        onClicked: toggle.toggled(!toggle.checked)
-        G2Surface {
-            x: toggle.checked ? 20 : 2
-            y: 2
-            width: 16
-            height: 16
-            radius: 8
-            color: toggle.checked ? "#0f0f0f" : "#a4a4a4"
-            Behavior on x {
-                NumberAnimation {
-                    duration: Theme.reducedMotion ? 0 : 120
-                    easing.type: Easing.OutCubic
-                }
-            }
-        }
     }
     component SoundSlider: Item {
         id: slider
@@ -622,7 +600,7 @@ Item {
             id: eeSwitch
             objectName: "sound-ee-switch"
             anchors.right: parent.right
-            y: 2
+            y: 1
             checked: sound.eeActive
             hint: "Easy Effects"
             onToggled: sound.toggleEasyEffects()

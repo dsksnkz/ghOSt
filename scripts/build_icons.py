@@ -15,6 +15,7 @@ REVISION = "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7"
 # Stable ghOSt IDs preserve every existing control and saved preference.
 MAPPING = {
     "settings": "settings", "wifi": "wifi", "network": "lan",
+    "airplane": "airplanemode_active",
     "ethernet": "settings_ethernet", "bluetooth": "bluetooth",
     "display": "desktop_windows", "brightness": "light_mode",
     "volume": "volume_up", "mute": "volume_off", "microphone": "mic",

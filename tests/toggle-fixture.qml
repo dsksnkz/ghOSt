@@ -6,12 +6,13 @@ ShellRoot {
     FloatingWindow {
         visible: true
         implicitWidth: 320
-        implicitHeight: 160
+        implicitHeight: 230
         color: "#151515"
 
         G2Surface {
             id: card
-            anchors.centerIn: parent
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 20
             width: 240
             height: 64
             radius: 12
@@ -34,9 +35,36 @@ ShellRoot {
             }
         }
 
+        G2Surface {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 104
+            width: 240
+            height: 64
+            radius: 12
+            color: "#202020"
+
+            Label {
+                x: 20
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Wi-Fi"
+                font.pixelSize: 13
+            }
+
+            MenuToggle {
+                id: menuToggle
+                anchors.right: parent.right
+                anchors.rightMargin: 18
+                anchors.verticalCenter: parent.verticalCenter
+                checked: host.menuOn
+                hint: "Wi-Fi"
+                onToggled: value => host.menuOn = value
+            }
+        }
+
         Item {
             id: host
             property bool on: false
+            property bool menuOn: false
         }
 
         TestCase {
@@ -69,6 +97,17 @@ ShellRoot {
                 mouseClick(toggle);
                 wait(300);
                 compare(toggle.turn, 135);
+
+                // Menu switches are the same rotating square.
+                const menuBox = findChild(menuToggle, "settings-toggle-box");
+                verify(menuBox !== null);
+                compare(menuBox.rotation, 0);
+                mouseClick(menuToggle);
+                compare(menuToggle.checked, true);
+                wait(300);
+                compare(menuToggle.turn, 45);
+                verify(Math.abs(menuBox.rotation - 45) < 0.01);
+                verify(menuBox.color.r > 0.8);
                 console.info("PASS: toggle rotates clockwise with bezier curve and whitens");
             }
         }

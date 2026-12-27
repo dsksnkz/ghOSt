@@ -20,6 +20,37 @@ Item {
     readonly property date displayTime: fixtureMode ? new Date(2026, 8, 29, 9, 21) : Desk.now
     readonly property int displayVolume: fixtureMode ? 33 : Desk.volume
     property bool fixtureMedia: false
+    property bool fixtureAirplane: false
+    readonly property bool airplaneOn: fixtureAirplane || Desk.airplaneMode
+    property real airplaneReveal: airplaneOn ? 1 : 0
+    property real airplaneFlight: 1
+    // Turning airplane mode on flies the icon left to right into the clock slot.
+    onAirplaneOnChanged: {
+        if (!airplaneOn)
+            return;
+        if (Theme.reducedMotion) {
+            airplaneFlight = 1;
+            return;
+        }
+        airplaneFlight = 0;
+        airplaneFlightAnimation.restart();
+    }
+    NumberAnimation {
+        id: airplaneFlightAnimation
+        target: bar
+        property: "airplaneFlight"
+        from: 0
+        to: 1
+        duration: 560
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: [0.22, 0.72, 0.24, 1, 1, 1]
+    }
+    Behavior on airplaneReveal {
+        NumberAnimation {
+            duration: Theme.reducedMotion ? 0 : 260
+            easing.type: Easing.OutCubic
+        }
+    }
     // Hidden with no audio; a paused track stays so it can be resumed from the rail.
     readonly property bool mediaRevealed: fixtureMedia || Desk.playing || !!Desk.player?.trackTitle
     property real mediaReveal: mediaRevealed ? 1 : 0
@@ -135,6 +166,8 @@ Item {
                     y: 0
                     width: 124
                     height: 34
+                    opacity: 1 - bar.airplaneReveal
+                    enabled: bar.airplaneReveal < 0.5
                     hint: "Calendar"
                     onClicked: bar.open("calendar", this)
                     InkLabel {
@@ -148,6 +181,27 @@ Item {
                         font.weight: Font.Normal
                         color: "#ffffff"
                         opacity: 1 - bar.levelReveal
+                    }
+                }
+                Item {
+                    id: airplaneIndicator
+                    objectName: "rail-airplane-indicator"
+                    visible: bar.elementVisible("clock") && bar.airplaneReveal > 0.001
+                    opacity: bar.airplaneReveal
+                    x: centerClock.x
+                    y: centerClock.y
+                    width: centerClock.width
+                    height: centerClock.height
+                    SvgIcon {
+                        id: airplaneGlyph
+                        objectName: "rail-airplane-icon"
+                        y: (parent.height - height) / 2
+                        width: 20
+                        height: 20
+                        // Centred at rest; starts to the left and flies right.
+                        x: (parent.width - width) / 2 - (1 - bar.airplaneFlight) * 78
+                        rotation: 90
+                        name: "airplane"
                     }
                 }
                 Item {
