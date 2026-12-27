@@ -30,8 +30,12 @@ if ! command -v python3 >/dev/null; then
     sudo pacman -S --needed --noconfirm python >/dev/null
 fi
 
+args=()
+read -r -p "  Also install the picktures image viewer from QuickApps? [y/N] " answer
+case "$answer" in [yY]*) args+=(--picktures) ;; esac
+
 status=0
-python3 scripts/install.py --activate --progress || status=$?
+python3 scripts/install.py --activate --progress "${args[@]}" || status=$?
 if [ "$status" -ne 0 ]; then
     exit "$status"
 fi

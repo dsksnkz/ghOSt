@@ -16,7 +16,7 @@ All code needed by the current ghOSt rail/menus/calendar/Settings is published i
 - `UiSounds.qml`, `sounds/`, `scripts/render_ui_sounds.py`: three deterministic original click pops.
 - `Notifications.qml`, `notifications.py`: standard-protocol notifications with occupied-owner preservation.
 - `Theme.qml`, `G2Surface.qml`, `G2Image.qml`, `Corners.js`: shared geometry/material/font rules.
-- `install.sh`, `scripts/install.py`: explicit stage/activation and original-preserving recovery.
+- `install.sh`, `scripts/install.py`, `scripts/install_picktures.py`: explicit stage/activation, original-preserving recovery, and the optional QuickApps picktures build/update.
 - `tests/`, `scripts/verify_*.py`: backend/distribution tests and isolated actual-QML verification.
 - `site/`: GitHub Pages screenshots and preview. It is not the desktop runtime.
 
@@ -55,7 +55,7 @@ standard backlight if available. Optional Lua control mappings are in
 `config/hypr/ghost-controls.lua`; replacing old bindings is deliberate, not an
 automatic install step.
 
-Fresh installation defaults to an isolated stage. `./install.sh --activate` deliberately installs/starts ghOSt and adds only its own integration. It does not silently disable another bar or replace existing shortcuts. The complete independent lock/EQ/terminal/migration backlog remains documented; shipping the current source does not claim those functions finished.
+Fresh installation defaults to an isolated stage. `./install.sh --activate` deliberately installs/starts ghOSt and adds only its own integration. Add `--picktures` (or answer yes to the installer prompt) to build the picktures image viewer from [QuickApps](https://github.com/dsksnkz/QuickApps) with Cargo and install its binary, desktop entry and icons; the managed QuickApps checkout lives in `$XDG_DATA_HOME/ghost/quickapps`. `ghost update` updates picktures when it is installed and asks to add it when it is not. It does not silently disable another bar or replace existing shortcuts. The complete independent lock/EQ/terminal/migration backlog remains documented; shipping the current source does not claim those functions finished.
 
 ## Native development
 

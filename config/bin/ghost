@@ -170,9 +170,20 @@ except (OSError, ValueError):
     pass' "$state/install.json" "$1" 2>/dev/null
 }
 
+# Updates or installs the optional picktures app from QuickApps.
+update_picktures() {
+    local source="$1"
+    if [ ! -f "$source/scripts/install_picktures.py" ]; then
+        echo "This ghOSt checkout does not support picktures yet." >&2
+        return 1
+    fi
+    python3 "$source/scripts/install_picktures.py"
+}
+
 # Checks GitHub for a newer ghOSt and reinstalls it after asking.
 update_ghost() {
-    local source installed latest missing answer
+    local requested="${1:-}"
+    local source installed latest missing answer pick=0 extra=()
     source=$(manifest_value source)
     if [ -z "$source" ] || ! git -C "$source" rev-parse --git-dir >/dev/null 2>&1; then
         source="${XDG_DATA_HOME:-$HOME/.local/share}/ghost/source"
@@ -185,6 +196,14 @@ update_ghost() {
             }
         fi
     fi
+    case "$requested" in
+        --picktures) pick=1 ;;
+        --no-picktures) ;;
+        *)
+            case "$(manifest_value picktures)" in true|True) pick=1 ;; esac
+            [ -x "$HOME/.local/bin/picktures" ] && pick=1
+            ;;
+    esac
     echo "Checking for updates"
     if ! git -C "$source" fetch --quiet 2>/dev/null; then
         echo "Could not reach GitHub. Check the connection and try again." >&2
@@ -197,6 +216,10 @@ update_ghost() {
     installed=$(manifest_value commit)
     if [ "$installed" = "$latest" ]; then
         echo "ghOSt is up to date ($(git -C "$source" log -1 --format='%h %cs' "$latest"))."
+        if [ "$pick" -eq 1 ]; then
+            echo "Updating picktures"
+            update_picktures "$source" || return 1
+        fi
         return 0
     fi
     echo
@@ -210,6 +233,11 @@ update_ghost() {
     echo
     read -r -p "Update ghOSt? [y/N] " answer
     case "$answer" in [yY]*) ;; *) echo "Nothing was changed."; return 0 ;; esac
+    if [ "$pick" -eq 0 ] && [ "$requested" != "--no-picktures" ]; then
+        read -r -p "Also install the picktures image viewer? [y/N] " answer
+        case "$answer" in [yY]*) pick=1 ;; esac
+    fi
+    [ "$pick" -eq 1 ] && extra+=(--picktures)
     if [ "$(git -C "$source" rev-parse HEAD)" != "$latest" ]; then
         if [ -n "$(git -C "$source" status --porcelain --untracked-files=no)" ]; then
             echo "$source has local changes. Commit or stash them, then run ghost update again." >&2
@@ -221,12 +249,12 @@ update_ghost() {
         fi
     fi
     # New packages need sudo; ask before the progress bar takes over the terminal.
-    missing=$(python3 "$source/scripts/install.py" --list-missing)
+    missing=$(python3 "$source/scripts/install.py" --list-missing "${extra[@]}")
     if [ -n "$missing" ]; then
         echo "New packages: $missing"
         sudo -v || return 1
     fi
-    python3 "$source/scripts/install.py" --activate --update --progress
+    python3 "$source/scripts/install.py" --activate --update --progress "${extra[@]}"
 }
 
 case "${1:-}" in
@@ -240,14 +268,15 @@ case "${1:-}" in
     stop) stop_shell ;;
     supervise) supervise ;;
     lock) lock_session ;;
-    update) update_ghost ;;
+    update) update_ghost "${2:-}" ;;
     *)
         cat >&2 <<'EOF'
 Usage: ghost shell    Restart the ghOSt shell
        ghost start    Start the shell and keep it running
        ghost stop     Stop the shell
        ghost lock     Lock the session
-       ghost update   Check for updates and install them
+       ghost update [--picktures|--no-picktures]
+                      Check for updates and install them
        ghost wallpaper    Apply the wallpaper
 EOF
         [ $# -eq 0 ] || exit 2

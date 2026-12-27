@@ -35,6 +35,8 @@
 
 **Launcher, music and settings.** Super+Space searches your apps. The music player puts the artwork over a live spectrum. Settings holds wallpaper, sound, display and the rest in one window.
 
+**Companion apps.** The installer offers [picktures](https://github.com/dsksnkz/QuickApps/tree/main/picktures), a fast image viewer from QuickApps, and `ghost update` keeps it up to date alongside the shell.
+
 <table>
   <tr>
     <td width="50%"><img src="site/assets/product/settings.webp" alt="Settings"></td>
@@ -51,5 +53,7 @@ git clone https://github.com/dsksnkz/ghOSt.git
 cd ghOSt
 ./install.sh
 ```
+
+The installer also asks whether to add the optional `picktures` image viewer from [QuickApps](https://github.com/dsksnkz/QuickApps). Pass `--picktures` to `./install.sh` for an unattended install, and `ghost update` updates it with the shell.
 
 <p align="center"><sub>Designed in Figma by dsksnkz. Code written with AI. Screens show sample data.</sub></p>

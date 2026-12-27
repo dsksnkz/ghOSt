@@ -23,6 +23,7 @@ parser.add_argument("--progress", action="store_true", help="show a progress bar
 parser.add_argument("--no-shell-config", action="store_true", help="keep existing bashrc, fish, fastfetch and cava configuration")
 parser.add_argument("--update", action="store_true", help="reinstall for ghost update, without showing the Intro again")
 parser.add_argument("--no-sddm", action="store_true", help="leave the login screen as it is")
+parser.add_argument("--picktures", action="store_true", help="also install the picktures image viewer from QuickApps")
 parser.add_argument("--list-missing", action="store_true", help="print the packages this install would add, then exit")
 args = parser.parse_args()
 repo = Path(__file__).resolve().parents[1]
@@ -59,6 +60,10 @@ PACKAGES = {"fastfetch": "fastfetch", "cava": "cava", "fish": "fish", "starship"
             "sddm": "sddm", "/usr/lib/qt6/qml/QtQuick/VirtualKeyboard": "qt6-virtualkeyboard",
             "/usr/share/fonts/TTF/JetBrainsMono-Regular.ttf": "ttf-jetbrains-mono",
             "kitty": "kitty", "firefox": "firefox", "nautilus": "nautilus", "zeditor": "zed", "hyprshot": "hyprshot"}
+# Only needed when the optional picktures image viewer is selected.
+if args.picktures:
+    PACKAGES.update({"cargo": "rust", "pkg-config": "pkgconf", "/usr/lib/libgtk-3.so": "gtk3",
+                     "/usr/lib/libwayland-client.so": "wayland", "/usr/lib/libxkbcommon.so": "libxkbcommon"})
 # Not in the official repositories, so pacman would reject its whole command over them.
 AUR_PACKAGES = {"crunchycleaner": "crunchycleaner-bin"}
 SHELL_CONFIG = {
@@ -192,7 +197,7 @@ def install_packages():
                 failed += aur_missing
     return failed
 
-def snapshot(record, path):
+def snapshot(record, path, verify=True):
     """Back up a file once, so --restore can put it back or remove it."""
     if any(entry["path"] == str(path) for entry in record["files"]):
         return
@@ -200,7 +205,10 @@ def snapshot(record, path):
     saved = backup / (str(len(record["files"])) + "-" + path.name)
     if path.exists():
         shutil.copy2(path, saved)
-    record["files"].append({"path": str(path), "saved": str(saved) if path.exists() else None, "bundled": True})
+    entry = {"path": str(path), "saved": str(saved) if path.exists() else None, "bundled": True}
+    if not verify:
+        entry["skip_verify"] = True
+    record["files"].append(entry)
 
 def install_shell_config(record):
     for relative, path in SHELL_CONFIG.items():
@@ -313,7 +321,7 @@ if args.restore:
     record = json.loads(manifest.read_text())
     for entry in record["files"]:
         expected = entry.get("installed_sha256")
-        if expected and digest(Path(entry["path"])) != expected:
+        if expected and not entry.get("skip_verify") and digest(Path(entry["path"])) != expected:
             raise SystemExit("File changed since installation; preserve those edits before restoring: " + entry["path"])
     # Stop only ghOSt's named configuration, and what would restart it.
     run(str(command), "stop") if command.exists() else run("quickshell", "kill", "-c", "ghost-bar")
@@ -324,6 +332,8 @@ if args.restore:
         elif path.exists() and (path == launcher or entry.get("bundled")):
             path.unlink()
     restore_sddm(record)
+    if record.get("quickapps_created") and not os.environ.get("GHOST_QUICKAPPS_SOURCE"):
+        shutil.rmtree(data / "ghost/quickapps", ignore_errors=True)
     print("Restored the previous bar and autostart. ghOSt source and snapshots are retained.")
     raise SystemExit(0)
 
@@ -383,6 +393,24 @@ if not args.no_shell_config:
 fresh_desktop = not has_ghost_shortcuts()
 install_hypr_snippets(record)
 install_sddm(record)
+failed_picktures = False
+if args.picktures:
+    bar.show(90, "Installing picktures")
+    quickapps = data / "ghost/quickapps"
+    if not os.environ.get("GHOST_QUICKAPPS_SOURCE"):
+        record["quickapps_created"] = record.get("quickapps_created") or not quickapps.exists()
+    picktures_files = (home / ".local/bin/picktures", data / "applications/picktures.desktop",
+                       data / "icons/hicolor/256x256/apps/picktures.png",
+                       data / "icons/hicolor/scalable/apps/picktures.svg")
+    for path in picktures_files:
+        snapshot(record, path, verify=False)
+    result = subprocess.run([sys.executable, str(repo / "scripts/install_picktures.py")],
+                            check=False, stdout=sys.stdout, stderr=sys.stdout)
+    if result.returncode:
+        print("picktures could not be installed; the ghOSt shell itself is unaffected.")
+        failed_picktures = True
+    else:
+        record["picktures"] = True
 if fresh_desktop:
     install_wallpaper(record)
     install_theme(record)
@@ -444,8 +472,10 @@ if not args.no_start:
     else:
         print("ghOSt starts with your next Hyprland session.")
 print("ghOSt installed.")
+if failed_picktures:
+    failed_packages = [*failed_packages, "picktures"]
 if failed_packages:
-    bar.finish("ghOSt installed, but these packages failed: " + " ".join(failed_packages) + "\n  Log: " + str(state / "install.log"))
+    bar.finish("ghOSt installed, but these failed to install: " + " ".join(failed_packages) + "\n  Log: " + str(state / "install.log"))
 else:
     bar.finish("ghOSt installed.")
 print("Backup: " + record["backup"])

@@ -264,15 +264,55 @@ class DistributionTests(unittest.TestCase):
             self.assertIn("/___/", declined)
             self.assertIn("Nothing was changed", declined)
             self.assertFalse((home / ".config/quickshell/ghost-bar").exists())
-            installed = screen(["y", "n"])
+            installed = screen(["y", "n", "n"])
             self.assertIn("100%", installed)
             self.assertIn("ghOSt installed", installed)
+            self.assertIn("picktures", installed)
             self.assertNotIn("Downloads", installed)
             calls = (root / "calls").read_text()
             self.assertIn("--noconfirm", calls)
             self.assertNotIn("systemctl reboot", calls)
-            screen(["y", "y"])
+            screen(["y", "n", "y"])
             self.assertIn("systemctl reboot", (root / "calls").read_text())
+
+    def test_optional_picktures_install_and_restore(self):
+        with tempfile.TemporaryDirectory(prefix="ghost-picktures-test-") as directory:
+            root = Path(directory)
+            home, bin_dir = root / "home", root / "bin"
+            bin_dir.mkdir()
+            for name in ("sudo", "pacman", "quickshell"):
+                fake = bin_dir / name
+                fake.write_text("#!/bin/sh\nexit 0\n")
+                fake.chmod(0o755)
+            quickapps = root / "QuickApps/picktures"
+            quickapps.mkdir(parents=True)
+            script = quickapps / "install.sh"
+            script.write_text("""#!/bin/sh
+set -e
+prefix="$HOME/.local"
+data="${XDG_DATA_HOME:-$HOME/.local/share}"
+mkdir -p "$prefix/bin" "$data/applications" "$data/icons/hicolor/256x256/apps" "$data/icons/hicolor/scalable/apps"
+printf 'binary\\n' > "$prefix/bin/picktures"; chmod +x "$prefix/bin/picktures"
+printf 'desktop\\n' > "$data/applications/picktures.desktop"
+printf 'icon\\n' > "$data/icons/hicolor/256x256/apps/picktures.png"
+printf 'svg\\n' > "$data/icons/hicolor/scalable/apps/picktures.svg"
+""")
+            script.chmod(0o755)
+            env = {"HOME": str(home), "PATH": str(bin_dir) + ":/usr/bin:/bin",
+                   "XDG_CONFIG_HOME": str(home / ".config"), "XDG_DATA_HOME": str(home / ".local/share"),
+                   "XDG_STATE_HOME": str(home / ".local/state"), "GHOST_QUICKAPPS_SOURCE": str(root / "QuickApps")}
+            install = str(REPOSITORY / "scripts/install.py")
+            subprocess.run([sys.executable, install, "--activate", "--no-start", "--no-packages", "--picktures"],
+                           env=env, check=True, capture_output=True)
+            self.assertEqual((home / ".local/bin/picktures").read_text(), "binary\n")
+            self.assertTrue((home / ".local/share/applications/picktures.desktop").is_file())
+            record = json.loads((home / ".local/state/ghost/install.json").read_text())
+            self.assertTrue(record["picktures"])
+            # Updating picktures afterwards must not block restoring the shell.
+            (home / ".local/bin/picktures").write_text("newer binary\n")
+            subprocess.run([sys.executable, install, "--restore"], env=env, check=True, capture_output=True)
+            self.assertFalse((home / ".local/bin/picktures").exists())
+            self.assertFalse((home / ".local/share/applications/picktures.desktop").exists())
 
     def test_activation_without_any_config_and_restore_removes_it(self):
         with tempfile.TemporaryDirectory(prefix="ghost-empty-test-") as directory:
@@ -468,14 +508,17 @@ class UpdateTests(unittest.TestCase):
         self.assertIn("ghOSt is up to date", result.stdout)
         self.assertFalse((self.source / "scripts/ran").exists())
 
-    def test_lists_new_changes_and_declining_changes_nothing(self):
+    def advance_remote(self, message):
         subprocess.run(["git", "-C", str(self.source), "reset", "-q", "--hard", self.installed], check=True)
         other = Path(self.directory.name) / "other"
         subprocess.run(["git", "clone", "-q", str(self.origin), str(other)], check=True, env=self.env)
         (other / "new").write_text("x")
         subprocess.run(["git", "-C", str(other), "add", "-A"], check=True)
-        subprocess.run(["git", "-C", str(other), "commit", "-qm", "Add a feature"], check=True, env=self.env)
+        subprocess.run(["git", "-C", str(other), "commit", "-qm", message], check=True, env=self.env)
         subprocess.run(["git", "-C", str(other), "push", "-q"], check=True, env=self.env)
+
+    def test_lists_new_changes_and_declining_changes_nothing(self):
+        self.advance_remote("Add a feature")
         result = self.update("n\n")
         self.assertIn("1 new changes:", result.stdout)
         self.assertIn("Add a feature", result.stdout)
@@ -486,6 +529,24 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotEqual(self.head(), self.installed)
         self.assertEqual((self.source / "scripts/ran").read_text(), "--activate --update --progress")
+
+    def test_update_can_install_picktures(self):
+        self.advance_remote("Add picktures support")
+        result = self.update("y\ny\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.source / "scripts/ran").read_text(), "--activate --update --progress --picktures")
+
+    def test_up_to_date_update_refreshes_installed_picktures(self):
+        (self.source / "scripts/install_picktures.py").write_text(
+            "from pathlib import Path\nPath(__file__).with_name('picktures-ran').write_text('yes')\n")
+        manifest = self.home / ".local/state/ghost/install.json"
+        value = json.loads(manifest.read_text())
+        value["picktures"] = True
+        manifest.write_text(json.dumps(value))
+        result = self.update("")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Updating picktures", result.stdout)
+        self.assertTrue((self.source / "scripts/picktures-ran").exists())
 
     def test_local_edits_block_the_update(self):
         subprocess.run(["git", "-C", str(self.source), "reset", "-q", "--hard", self.installed], check=True)
