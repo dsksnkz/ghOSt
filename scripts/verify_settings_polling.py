@@ -10,9 +10,9 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ('network', 'bluetooth', 'general', 'airplane', 'accessibility',
+PAGES = ('network', 'bluetooth', 'airplane', 'general', 'shell', 'appearance',
          'sound', 'battery', 'brightness', 'wallpaper',
-         'notifications', 'storage', 'applications', 'about')
+         'storage', 'applications', 'about')
 FAST_PAGES = {'battery', 'brightness', 'storage'}
 
 
@@ -99,7 +99,7 @@ def verify(fixture_mode=False):
                 output = log_path.read_text()
                 assert 'WARN' not in output and 'ERROR' not in output, output
                 call('stop')
-                print('PASS: 14 page intervals, startup/open/page refresh, real 5s timer and hidden release')
+                print('PASS: 13 page intervals, startup/open/page refresh, real 5s timer and hidden release')
             finally:
                 try:
                     process.wait(timeout=3)

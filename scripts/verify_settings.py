@@ -45,9 +45,9 @@ call('page', 'calendar')
 call('calendar', 'reduced', 'false')
 call('page', 'settings')
 call('settings', 'reset', '')
-for page in ('general', 'sound', 'battery', 'brightness', 'wallpaper',
-             'notifications', 'network', 'bluetooth', 'airplane',
-             'accessibility', 'storage', 'applications', 'about'):
+for page in ('general', 'shell', 'appearance', 'sound', 'battery', 'brightness', 'wallpaper',
+             'network', 'bluetooth', 'airplane',
+             'storage', 'applications', 'about'):
     state = json.loads(call('settings', 'page', page))
     assert state['preview'] and state['visible'] and state['page'] == page
     assert (state['width'], state['height'], state['categories']) == (1024, 699, 13)
@@ -55,8 +55,13 @@ for page in ('general', 'sound', 'battery', 'brightness', 'wallpaper',
     assert state['navHeight'] == 590 and state['navTop'] == 98
     assert (state['searchTop'], state['searchWidth']) == (56, 227)
     assert state['profileFont'] == 'Google Sans'
-    assert len(state['groupHeights']) == 4 and state['groupHeights'][0] == 252
-    assert state['groupCategories'][0] == ['network', 'bluetooth', 'general', 'airplane', 'accessibility']
+    assert state['groupHeights'] == [148, 148, 200, 148]
+    assert state['groupCategories'] == [
+        ['network', 'bluetooth', 'airplane'],
+        ['general', 'shell', 'appearance'],
+        ['sound', 'battery', 'brightness', 'wallpaper'],
+        ['storage', 'applications', 'about'],
+    ]
     assert not state['error']
     time.sleep(.25)
     capture('settings-' + page)

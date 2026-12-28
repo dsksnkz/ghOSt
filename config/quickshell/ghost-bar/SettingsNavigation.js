@@ -5,14 +5,14 @@ function categories() {
     return [
         {id: "network", name: "Wireless Network", icon: "wifi"},
         {id: "bluetooth", name: "Bluetooth", icon: "bluetooth"},
-        {id: "general", name: "General", icon: "settings"},
         {id: "airplane", name: "Airplane Mode", icon: "network"},
-        {id: "accessibility", name: "Accessibility", icon: "accessibility"},
+        {id: "general", name: "General", icon: "settings"},
+        {id: "shell", name: "Shell", icon: "workspace-indicator"},
+        {id: "appearance", name: "Appearance", icon: "appearance"},
         {id: "sound", name: "Sound", icon: "volume"},
         {id: "battery", name: "Battery", icon: "battery"},
         {id: "brightness", name: "Brightness", icon: "brightness"},
         {id: "wallpaper", name: "Wallpaper", icon: "wallpaper"},
-        {id: "notifications", name: "Notifications", icon: "notifications"},
         {id: "storage", name: "Storage", icon: "storage"},
         {id: "applications", name: "Applications", icon: "app"},
         {id: "about", name: "System information", icon: "info"}
@@ -21,9 +21,9 @@ function categories() {
 
 function groups() {
     return [
-        ["network", "bluetooth", "general", "airplane", "accessibility"],
-        ["sound", "battery", "brightness"],
-        ["wallpaper", "notifications"],
+        ["network", "bluetooth", "airplane"],
+        ["general", "shell", "appearance"],
+        ["sound", "battery", "brightness", "wallpaper"],
         ["storage", "applications", "about"]
     ];
 }

@@ -82,6 +82,8 @@ Item {
             preferences: {
                 usageTracking: false,
                 reducedMotion: false,
+                autoHideBar: false,
+                workspaceStyle: "numbers",
                 widgets: {}
             }
         }) : Settings.state
@@ -979,12 +981,12 @@ Item {
                             network: networkPage,
                             bluetooth: bluetoothPage,
                             airplane: airplanePage,
-                            accessibility: accessibilityPage,
+                            shell: shellPage,
+                            appearance: appearancePage,
                             sound: soundPage,
                             battery: batteryPage,
                             brightness: brightnessPage,
                             wallpaper: wallpaperPage,
-                            notifications: notificationsPage,
                             storage: storagePage,
                             applications: applicationsPage,
                             about: aboutPage
@@ -1086,10 +1088,11 @@ Item {
                     onClicked: settings.choose("sound")
                 }
                 DeviceRow {
-                    icon: "accessibility"
+                    objectName: "settings-overview-reduced-motion"
+                    icon: "appearance"
                     name: "Reduced motion"
                     value: Theme.reducedMotion ? "On" : "Off"
-                    onClicked: settings.choose("accessibility")
+                    onClicked: settings.choose("appearance")
                 }
             }
         }
@@ -1438,45 +1441,6 @@ Item {
         }
     }
     Component {
-        id: notificationsPage
-        Column {
-            width: body.width
-            spacing: 24
-            ToggleRow {
-                name: "Do not disturb"
-                icon: "notifications"
-                checked: Notifications.dnd
-                enabled: Notifications.ready
-                onToggled: value => Notifications.setDnd(value)
-            }
-            Note {
-                visible: Notifications.mode === "observe"
-                text: "History starts when ghOSt opens. Do not disturb silences ghOSt banners only while another notification service is active."
-            }
-            Note {
-                visible: !Notifications.ready
-                text: Notifications.error || "Notification connection unavailable"
-            }
-            Section {
-                title: "Notification history"
-                NotificationList {
-                    width: parent.width
-                    height: 320
-                    previewMode: settings.previewMode
-                }
-                Key {
-                    width: 110
-                    height: 32
-                    radius: 8
-                    text: "Dismiss all"
-                    hint: "Dismiss notifications"
-                    enabled: Notifications.count > 0
-                    onClicked: Notifications.clear()
-                }
-            }
-        }
-    }
-    Component {
         id: networkPage
         Column {
             width: body.width
@@ -1585,7 +1549,44 @@ Item {
         }
     }
     Component {
-        id: accessibilityPage
+        id: shellPage
+        Column {
+            width: body.width
+            spacing: 24
+            ChoiceRow {
+                objectName: "settings-workspace-style"
+                name: "Desktop switcher"
+                icon: "workspace-indicator"
+                options: [
+                    {
+                        value: "numbers",
+                        label: "Numbers"
+                    },
+                    {
+                        value: "pills",
+                        label: "Pills"
+                    }
+                ]
+                value: settings.details.preferences?.workspaceStyle || "numbers"
+                onChosen: value => settings.preference("workspaceStyle", value)
+            }
+            Note {
+                text: "Numbers turns the desktop counter like a drum. Pills show one dot per desktop with a drop of light that flows to the next one."
+            }
+            ToggleRow {
+                objectName: "settings-auto-hide-bar"
+                name: "Automatically hide top bar"
+                icon: "menu"
+                checked: !!settings.details.preferences?.autoHideBar
+                onToggled: value => settings.preference("autoHideBar", value)
+            }
+            Note {
+                text: "The top bar reveals at the screen edge and when you open the calendar or a menu."
+            }
+        }
+    }
+    Component {
+        id: appearancePage
         Column {
             width: body.width
             spacing: 24
@@ -1644,27 +1645,11 @@ Item {
                         scaleControl.commit(value)
                 }
             }
-            ChoiceRow {
-                objectName: "settings-workspace-style"
-                name: "Desktop switcher"
-                icon: "appearance"
-                options: [
-                    {
-                        value: "numbers",
-                        label: "Numbers"
-                    },
-                    {
-                        value: "pills",
-                        label: "Pills"
-                    }
-                ]
-                value: settings.details.preferences?.workspaceStyle || "numbers"
-                onChosen: value => settings.preference("workspaceStyle", value)
-            }
             Note {
-                text: "Numbers turns the desktop counter like a drum. Pills show one dot per desktop with a drop of light that flows to the next one."
+                text: "Scale sizes the top bar, panels, calendar and desktop switcher."
             }
             ToggleRow {
+                objectName: "settings-reduced-motion"
                 name: "Reduced motion"
                 icon: "accessibility"
                 checked: Theme.reducedMotion
@@ -1672,6 +1657,13 @@ Item {
             }
             Note {
                 text: "Immediate panel transitions; weather flashes stop."
+            }
+            DeviceRow {
+                objectName: "settings-appearance-wallpaper"
+                icon: "wallpaper"
+                name: "Wallpaper"
+                value: "Choose"
+                onClicked: settings.choose("wallpaper")
             }
         }
     }

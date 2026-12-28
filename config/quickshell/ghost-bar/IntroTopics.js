@@ -64,10 +64,10 @@ var topics = [
      summary: "Manage Wi-Fi and Bluetooth from the top bar or Settings.",
      body: "The Wi-Fi and Bluetooth icons at the top right open their menus: networks with their speed and signal, a QR code to share Wi-Fi, paired devices and AirPods battery and noise control.",
      action: "network", button: "Open Network", keywords: "ethernet internet router wireless bluetooth"},
-    {id: "accessibility", title: "Comfort and motion", icon: "accessibility", recommended: false,
-     summary: "Reduce motion.",
-     body: "Settings → Accessibility includes reduced motion. These options are available here; nothing is enabled or changed without your choice.",
-     action: "accessibility", button: "Open Accessibility", keywords: "animation reduced volume quiet disable"}
+    {id: "appearance", title: "Comfort and appearance", icon: "appearance", recommended: false,
+     summary: "Scale and reduce motion.",
+     body: "Settings → Appearance includes shell scale, reduced motion and wallpaper. These options are available here; nothing is enabled or changed without your choice.",
+     action: "appearance", button: "Open Appearance", keywords: "animation reduced volume quiet disable scale accessibility"}
 ];
 
 function shortcutText(topic) {

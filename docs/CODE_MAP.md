@@ -22,12 +22,12 @@ avoidance. The historical `config/hypr/hyprland.lua` is not a deployment templat
 | Level display | `OsdState.qml`, `Rail.qml` | Volume and brightness level shown in the top bar in place of the clock |
 | Popup entrance | `Panel.qml`, `PanelContent.qml`, `PanelMotion.js` | Native launcher slides at full size below the rail; other popup transforms remain separate |
 | Settings navigation | `SettingsNavigation.js` | Stable page IDs, names, icons, grouping and pure layout calculations |
-| Settings pages | `SettingsPanel.qml`, `Settings.qml`, `settings_backend.py` | Page controls, bounded state refresh, and explicit system actions |
+| Settings pages | `SettingsPanel.qml`, `Settings.qml`, `settings_backend.py` | Page controls, bounded state refresh, and explicit system actions; Shell owns workspace style and top-bar behavior, Appearance owns scale, motion and wallpaper links, and Notifications is intentionally absent pending replacement |
 | Wallpaper browsing | `WallpaperPicker.qml` | Dark image/folder browser, bounded thumbnails and selection preview; only confirmation emits an apply request |
 | Calendar/menus/rail | `CalendarPanel.qml`, `CalendarWindow.qml`, `SoundPanel.qml`, `NetworkMenu.qml`, `BluetoothMenu.qml`, `Rail.qml` | Their corresponding surfaces; shared icons and corner components stay separate |
 | Clipboard and toggles | `ClipboardPanel.qml`, `SettingsToggle.qml`, `MenuToggle.qml`, `toggle-preview.qml` | Smaller full-size clipboard window and footer hints; shared rotating square toggles with a clickable preview |
 | Calendar systems | `CalendarPanel.qml`, `metrics.py` | Middle column: Wi-Fi, Bluetooth and battery service rows, then memory, storage and CPU meters with captions |
-| Calendar sound | `SoundPanel.qml` | Right column: PipeWire output/microphone levels, mute keys, device cycling, and EasyEffects bypass/preset control with a fixture mode for previews |
+| Calendar sound | `SoundPanel.qml`, `PanelContent.qml` | Calendar right column and standalone sound popup: PipeWire output/microphone levels, mute keys, device cycling, EasyEffects bypass/preset control, plus mixer and Settings links in the popup, with a fixture mode for previews |
 | Rail hover | `HoverPlate.qml`, `Rail.qml` | Flat macOS-style hover plate on the right-hand keys: one spring for fade and scale, a press squash, and a plate that stays lit while its panel is open |
 | Desktop indicator | `Workspaces.qml`, `WorkspaceWheel.js` | Rail desktop counter in both styles; the ring, projection and two-lobed bridge geometry stay in the JS module |
 | Screenshot preview | `ScreenshotPreview.qml`, `screenshot.py`, `Desk.qml`, `Rail.qml` | Saves captures, announces saved paths to the rail, and shows the transient thumbnail with open/crop/delete actions |
@@ -60,6 +60,8 @@ QT_QUICK_BACKEND=software python3 scripts/verify_screenshot.py
 python3 scripts/verify_rail_hover.py
 python3 scripts/verify_calendar_system.py
 python3 scripts/verify_calendar_sound.py
+python3 scripts/verify_audio_panel.py
+python3 scripts/verify_network_menu.py
 python3 scripts/verify_sddm_theme.py
 ```
 
