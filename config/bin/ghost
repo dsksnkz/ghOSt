@@ -231,11 +231,11 @@ update_ghost() {
         git -C "$source" log --format='  %s' -n 5 "$latest"
     fi
     echo
-    read -r -p "Update ghOSt? [y/N] " answer
-    case "$answer" in [yY]*) ;; *) echo "Nothing was changed."; return 0 ;; esac
+    read -r -p "Update ghOSt? [Y/n] " answer
+    case "$answer" in [nN]*) echo "Nothing was changed."; return 0 ;; esac
     if [ "$pick" -eq 0 ] && [ "$requested" != "--no-picktures" ]; then
-        read -r -p "Also install the picktures image viewer? [y/N] " answer
-        case "$answer" in [yY]*) pick=1 ;; esac
+        read -r -p "Also install the picktures image viewer? [Y/n] " answer
+        case "$answer" in [nN]*) ;; *) pick=1 ;; esac
     fi
     [ "$pick" -eq 1 ] && extra+=(--picktures)
     if [ "$(git -C "$source" rev-parse HEAD)" != "$latest" ]; then

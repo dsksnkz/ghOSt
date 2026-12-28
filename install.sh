@@ -20,8 +20,8 @@ cat <<'BANNER'
 
 BANNER
 
-read -r -p "  Install ghOSt? [y/N] " answer
-case "$answer" in [yY]*) ;; *) printf '\n  Nothing was changed.\n\n'; exit 0 ;; esac
+read -r -p "  Install ghOSt? [Y/n] " answer
+case "$answer" in [nN]*) printf '\n  Nothing was changed.\n\n'; exit 0 ;; esac
 printf '\n'
 
 # Asked here so the password prompt never lands on the progress bar.
@@ -31,8 +31,8 @@ if ! command -v python3 >/dev/null; then
 fi
 
 args=()
-read -r -p "  Also install the picktures image viewer from QuickApps? [y/N] " answer
-case "$answer" in [yY]*) args+=(--picktures) ;; esac
+read -r -p "  Also install the picktures image viewer from QuickApps? [Y/n] " answer
+case "$answer" in [nN]*) ;; *) args+=(--picktures) ;; esac
 
 status=0
 python3 scripts/install.py --activate --progress "${args[@]}" || status=$?
@@ -41,8 +41,8 @@ if [ "$status" -ne 0 ]; then
 fi
 
 printf '\n'
-read -r -p "  Reboot now? [y/N] " answer
+read -r -p "  Reboot now? [Y/n] " answer
 case "$answer" in
-    [yY]*) systemctl reboot ;;
-    *) printf '\n  %sghOSt is ready. Reboot when you like.%s\n\n' "$bold" "$reset" ;;
+    [nN]*) printf '\n  %sghOSt is ready. Reboot when you like.%s\n\n' "$bold" "$reset" ;;
+    *) systemctl reboot ;;
 esac

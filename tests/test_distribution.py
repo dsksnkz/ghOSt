@@ -238,9 +238,14 @@ class DistributionTests(unittest.TestCase):
             for name in ("bash", "python3", "dirname", "cat"):
                 (bin_dir / name).symlink_to(shutil.which(name))
             (bin_dir / "pacman").symlink_to(bin_dir / "quickshell")
+            quickapps = root / "QuickApps/picktures"
+            quickapps.mkdir(parents=True)
+            picktures_install = quickapps / "install.sh"
+            picktures_install.write_text("#!/bin/sh\nprintf 'binary\\n' > \"$HOME/.local/bin/picktures\"\n")
+            picktures_install.chmod(0o755)
             environment = {"HOME": str(home), "PATH": str(bin_dir), "TERM": "xterm",
                            "XDG_CONFIG_HOME": str(home / ".config"), "XDG_DATA_HOME": str(home / ".local/share"),
-                           "XDG_STATE_HOME": str(home / ".local/state")}
+                           "XDG_STATE_HOME": str(home / ".local/state"), "GHOST_QUICKAPPS_SOURCE": str(root / "QuickApps")}
             def screen(answers):
                 leader, follower = pty.openpty()
                 process = subprocess.Popen([str(REPOSITORY / "install.sh")], env=environment, stdin=follower,
@@ -248,7 +253,7 @@ class DistributionTests(unittest.TestCase):
                 os.close(follower)
                 output = b""
                 for answer in answers:
-                    while not output.endswith(b"[y/N] "):
+                    while not output.endswith(b"[Y/n] "):
                         output += os.read(leader, 4096)
                     os.write(leader, answer.encode() + b"\n")
                     output += os.read(leader, 4096)
@@ -264,6 +269,12 @@ class DistributionTests(unittest.TestCase):
             self.assertIn("/___/", declined)
             self.assertIn("Nothing was changed", declined)
             self.assertFalse((home / ".config/quickshell/ghost-bar").exists())
+            # Enter accepts every default: install, picktures, and the final prompt.
+            defaults = screen(["", "", "n"])
+            self.assertIn("100%", defaults)
+            self.assertIn("ghOSt installed", defaults)
+            self.assertIn("Installing picktures", defaults)
+            self.assertNotIn("systemctl reboot", (root / "calls").read_text())
             installed = screen(["y", "n", "n"])
             self.assertIn("100%", installed)
             self.assertIn("ghOSt installed", installed)
@@ -272,7 +283,7 @@ class DistributionTests(unittest.TestCase):
             calls = (root / "calls").read_text()
             self.assertIn("--noconfirm", calls)
             self.assertNotIn("systemctl reboot", calls)
-            screen(["y", "n", "y"])
+            screen(["", "n", ""])
             self.assertIn("systemctl reboot", (root / "calls").read_text())
 
     def test_optional_picktures_install_and_restore(self):
@@ -525,10 +536,17 @@ class UpdateTests(unittest.TestCase):
         self.assertIn("Nothing was changed.", result.stdout)
         self.assertEqual(self.head(), self.installed)
         self.assertFalse((self.source / "scripts/ran").exists())
-        result = self.update("y\n")
+        result = self.update("y\nn\n")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotEqual(self.head(), self.installed)
         self.assertEqual((self.source / "scripts/ran").read_text(), "--activate --update --progress")
+
+    def test_default_enter_updates_ghost_and_picktures(self):
+        self.advance_remote("Add a feature")
+        result = self.update("\n\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotEqual(self.head(), self.installed)
+        self.assertEqual((self.source / "scripts/ran").read_text(), "--activate --update --progress --picktures")
 
     def test_update_can_install_picktures(self):
         self.advance_remote("Add picktures support")
