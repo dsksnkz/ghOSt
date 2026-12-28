@@ -12,6 +12,11 @@ Item {
     property bool active: false
     property bool previewMode: false
     property bool fixtureMode: false
+    // Standalone popup adds links that would crowd the calendar column.
+    property bool showActions: false
+    implicitHeight: showActions ? 278 : 244
+    signal mixerRequested
+    signal settingsRequested
 
     // Sample state for the isolated preview/tests; never touches real audio.
     property real fixtureOutput: 62
@@ -265,6 +270,15 @@ Item {
         if (fixtureMode)
             return;
         Quickshell.execDetached(["easyeffects"]);
+    }
+    function openMixer() {
+        if (fixtureMode)
+            mixerRequested();
+        else
+            Quickshell.execDetached(["pavucontrol"]);
+    }
+    function openSoundSettings() {
+        settingsRequested();
     }
     function status() {
         return {
@@ -628,6 +642,41 @@ Item {
             hint: "Open EasyEffects"
             fontSize: 11
             onClicked: sound.openEasyEffects()
+        }
+    }
+    // Standalone popup: jump from quick levels to the full mixer or Settings.
+    Row {
+        objectName: "sound-actions"
+        visible: sound.showActions
+        y: 248
+        width: parent.width
+        height: 26
+        spacing: 8
+        Key {
+            objectName: "sound-open-mixer"
+            width: (parent.width - parent.spacing) / 2
+            height: parent.height
+            radius: 6
+            color: "#151515"
+            text: "Volume mixer"
+            icon: "graphic-eq"
+            iconSize: 11
+            hint: "Open the volume mixer"
+            fontSize: 11
+            onClicked: sound.openMixer()
+        }
+        Key {
+            objectName: "sound-open-settings"
+            width: (parent.width - parent.spacing) / 2
+            height: parent.height
+            radius: 6
+            color: "#151515"
+            text: "Sound settings"
+            icon: "settings"
+            iconSize: 11
+            hint: "Open Sound settings"
+            fontSize: 11
+            onClicked: sound.openSoundSettings()
         }
     }
 }

@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.UPower
@@ -309,72 +308,17 @@ Item {
     }
     Component {
         id: audioPage
-        Column {
-            spacing: 18
-            Row {
-                width: parent.width
-                Label {
-                    width: parent.width - 85
-                    text: Desk.sink?.description || "No output device"
-                    wrapMode: Text.WordWrap
-                    font.pixelSize: 11
-                }
-                Label {
-                    text: String(Desk.volume).padStart(2, "0")
-                    font.pixelSize: 32
-                    color: Desk.muted ? Theme.faint : Theme.cream
-                }
-            }
-            Controls.Slider {
-                id: volumeSlider
-                width: parent.width
-                height: 34
-                from: 0
-                to: 1
-                stepSize: 0.01
-                value: Desk.volume / 100
-                enabled: !!Desk.audio
-                onMoved: Desk.setVolume(value)
-                background: Item {
-                    x: volumeSlider.leftPadding
-                    y: (volumeSlider.height - height) / 2
-                    width: volumeSlider.availableWidth
-                    height: 18
-                    Meter {
-                        count: 40
-                        segmentWidth: 5
-                        spacing: 3
-                        value: volumeSlider.visualPosition
-                        ink: Theme.cream
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-                handle: G2Surface {
-                    x: volumeSlider.leftPadding + volumeSlider.visualPosition * (volumeSlider.availableWidth - width)
-                    y: (volumeSlider.height - height) / 2
-                    width: 4
-                    height: 24
-                    radius: 1
-                    color: Theme.orange
-                }
-                Accessible.name: "Output volume"
-            }
-            Row {
-                spacing: 8
-                Action {
-                    width: (body.width - 8) / 2
-                    text: Desk.muted ? "Unmute" : "Mute"
-                    onClicked: Desk.mute()
-                }
-                Action {
-                    width: (body.width - 8) / 2
-                    text: "Audio settings"
-                    icon: "open-in-new"
-                    onClicked: Desk.launch(["pavucontrol"])
-                }
-            }
-            Caption {
-                text: "OUTPUT / PIPEWIRE"
+        SoundPanel {
+            objectName: "panel-sound"
+            width: parent ? parent.width : 236
+            showActions: true
+            active: popup.opened && popup.page === "audio"
+            fixtureMode: content.previewMode
+            onSettingsRequested: {
+                if (content.previewMode)
+                    content.settingsPreviewRequested();
+                else
+                    Desk.openSettings(Desk.panelScreen, "sound");
             }
         }
     }
