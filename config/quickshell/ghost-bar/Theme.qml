@@ -10,7 +10,8 @@ QtObject {
         const width = screen?.width || 1920, height = screen?.height || 1080;
         return Math.min(width / 1920, height / 1080) * shellScale;
     }
-    readonly property real outerRadius: 7
+    // Top-level shell frames share this radius: calendar, popups and Settings.
+    readonly property real outerRadius: 12
     // Compact height and uniformly scale contents; preserve the frame's width.
     readonly property real railHeight: 35
     // Reference coordinates stay fixed; the complete calendar scales together.

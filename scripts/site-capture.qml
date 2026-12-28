@@ -88,7 +88,7 @@ ShellRoot {
                     visible: stage.scene === modelData
                     width: 430
                     height: loader.item ? loader.item.implicitHeight : 0
-                    radius: 10
+                    radius: Theme.outerRadius
                     color: "#0f0f0f"
                     border.width: 1
                     border.color: "#252525"

@@ -756,7 +756,7 @@ Item {
         readonly property real pageX: 262 + Math.max(36, Math.round((width - 262 - 690) / 2))
         G2Surface {
             anchors.fill: parent
-            radius: 10
+            radius: Theme.outerRadius
             smoothing: .6
             color: "#171717"
         }
@@ -764,7 +764,7 @@ Item {
             x: 262
             width: parent.width - 262
             height: parent.height
-            radius: 10
+            radius: Theme.outerRadius
             smoothing: .6
             color: "#111111"
         }

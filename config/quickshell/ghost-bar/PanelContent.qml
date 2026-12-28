@@ -143,7 +143,7 @@ Item {
     Rectangle {
         visible: content.menuPage
         anchors.fill: parent
-        radius: 10
+        radius: Theme.outerRadius
         color: "#0f0f0f"
         border.width: 1
         border.color: "#252525"
