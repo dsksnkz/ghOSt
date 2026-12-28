@@ -20,25 +20,53 @@ Item {
     readonly property real ratio: Screen.devicePixelRatio || 1
     readonly property int pixels: Math.max(1, Math.round(Math.min(width, height) * ratio * pixelScale))
     property point snap: Qt.point(0, 0)
+    property bool measureQueued: false
     function measure() {
-        if (width <= 0 || !visible)
+        if (width <= 0 || height <= 0 || !visible)
             return;
         const start = mapToItem(null, 0, 0), end = mapToItem(null, width, 0);
         const scale = Math.abs(end.x - start.x) / width;
-        if (scale > 0 && Math.abs(scale - pixelScale) > .01)
+        if (scale > 0 && Math.abs(scale - pixelScale) > .0001)
             pixelScale = scale;
         // Offset, in this item's units, that moves the raster's corner onto a pixel.
         const size = pixels / (ratio * pixelScale);
         const left = start.x + (width - size) / 2 * pixelScale, top = start.y + (height - size) / 2 * pixelScale;
-        snap = Qt.point((Math.round(left * ratio) / ratio - left) / pixelScale,
-                        (Math.round(top * ratio) / ratio - top) / pixelScale);
+        const next = Qt.point((Math.round(left * ratio) / ratio - left) / pixelScale,
+                              (Math.round(top * ratio) / ratio - top) / pixelScale);
+        if (Math.abs(next.x - snap.x) > .0001 || Math.abs(next.y - snap.y) > .0001)
+            snap = next;
     }
-    Component.onCompleted: Qt.callLater(measure)
-    onWidthChanged: Qt.callLater(measure)
-    onHeightChanged: Qt.callLater(measure)
-    onXChanged: Qt.callLater(measure)
-    onYChanged: Qt.callLater(measure)
-    onVisibleChanged: Qt.callLater(measure)
+    function requestMeasure() {
+        if (measureQueued)
+            return;
+        measureQueued = true;
+        Qt.callLater(() => {
+            icon.measureQueued = false;
+            icon.measure();
+        });
+    }
+    // Layout can settle after Component.onCompleted, and scaled ancestors move
+    // the raster onto a new fractional position. Re-measure whenever any of
+    // them moves or changes scale, not only when this icon's own x/y changes.
+    function watchAncestors() {
+        let ancestor = icon.parent;
+        while (ancestor) {
+            for (const signal of ["xChanged", "yChanged", "widthChanged", "heightChanged", "scaleChanged", "visibleChanged"]) {
+                if (ancestor[signal] && ancestor[signal].connect)
+                    ancestor[signal].connect(requestMeasure);
+            }
+            ancestor = ancestor.parent;
+        }
+    }
+    Component.onCompleted: {
+        watchAncestors();
+        requestMeasure();
+    }
+    onWidthChanged: requestMeasure()
+    onHeightChanged: requestMeasure()
+    onXChanged: requestMeasure()
+    onYChanged: requestMeasure()
+    onVisibleChanged: requestMeasure()
 
     Image {
         id: artwork

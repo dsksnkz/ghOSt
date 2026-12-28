@@ -19,6 +19,20 @@ ShellRoot {
                 }
             }
         }
+        // A scaled, fractionally positioned ancestor settles after completion;
+        // the icon must re-measure and land on the pixel grid.
+        Item {
+            id: shiftedHost
+            x: 11.37
+            y: 62.63
+            scale: 1.342857
+            SvgIcon {
+                id: shifted
+                width: 16
+                height: 16
+                name: "wifi"
+            }
+        }
         Timer {
             interval: 500
             running: true
@@ -33,6 +47,17 @@ ShellRoot {
                             || raster.mipmap || icon.width !== icon.modelData)
                         throw new Error("Icon raster " + raster.sourceSize.width + " for " + expected + " screen pixels");
                 }
+                const raster = shifted.children[0];
+                const origin = raster.mapToItem(null, 0, 0);
+                const far = raster.mapToItem(null, raster.width, 0);
+                const drawnWidth = far.x - origin.x;
+                if (shifted.status !== Image.Ready
+                        || Math.abs(origin.x - Math.round(origin.x)) > .01
+                        || Math.abs(origin.y - Math.round(origin.y)) > .01
+                        || Math.abs(drawnWidth - Math.round(drawnWidth)) > .01
+                        || raster.sourceSize.width !== Math.round(drawnWidth))
+                    throw new Error("Scaled icon not snapped: origin " + origin.x + "," + origin.y
+                        + " width " + drawnWidth + " raster " + raster.sourceSize.width);
                 console.log("PASS: icons rasterised at their on-screen pixel size, unchanged logical size");
                 Qt.quit();
             }
