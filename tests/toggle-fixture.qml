@@ -86,6 +86,9 @@ ShellRoot {
                 verify(Math.abs(box.rotation - 45) < 0.01);
                 verify(box.color.r > 0.8 && box.color.g > 0.8 && box.color.b > 0.8);
                 verify(box.border.width > 0);
+                verify(box.border.color.r > 0.35 && box.border.color.r < 0.65
+                       && Math.abs(box.border.color.r - box.border.color.g) < 0.01
+                       && Math.abs(box.border.color.g - box.border.color.b) < 0.01);
 
                 mouseClick(toggle);
                 compare(toggle.checked, false);
@@ -108,7 +111,7 @@ ShellRoot {
                 compare(menuToggle.turn, 45);
                 verify(Math.abs(menuBox.rotation - 45) < 0.01);
                 verify(menuBox.color.r > 0.8);
-                console.info("PASS: toggle rotates clockwise with bezier curve and whitens");
+                console.info("PASS: toggle rotates clockwise with bezier curve, whitens and keeps its grey outline");
             }
         }
     }

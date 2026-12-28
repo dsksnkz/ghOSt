@@ -9,7 +9,8 @@ Key {
     property real turn: 0
     property bool ready: false
     property color fill: checked ? "#f2f2f2" : "#262626"
-    property color stroke: checked ? "#f2f2f2" : "#7c7c7c"
+    // The stroke stays grey in both states, so an enabled switch keeps its outline.
+    property color stroke: "#7c7c7c"
 
     signal toggled(bool value)
 

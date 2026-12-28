@@ -19,6 +19,6 @@ with tempfile.TemporaryDirectory(prefix="ghost-toggle-test-") as directory:
                             capture_output=True, text=True, timeout=15)
 output = result.stdout + result.stderr
 assert result.returncode == 0, output
-assert "PASS: toggle rotates clockwise with bezier curve and whitens" in output, output
+assert "PASS: toggle rotates clockwise with bezier curve, whitens and keeps its grey outline" in output, output
 assert not any(error in output for error in ("FAIL!", "ReferenceError", "TypeError", "Binding loop")), output
 print("PASS: toggle fixture rotation, color and click")
