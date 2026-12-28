@@ -29,6 +29,11 @@ ShellRoot {
                 onMagicChosen: special => magics = magics.concat([special])
                 onClosed: closes++
             }
+            Component.onCompleted: {
+                const wallpaper = Quickshell.env("GHOST_SWITCHER_WALLPAPER") || "";
+                if (wallpaper)
+                    scene.previewWallpaper = "file://" + wallpaper;
+            }
             function reopen() {
                 scene.open = false;
                 wait(250);
@@ -49,11 +54,17 @@ ShellRoot {
                 const next = findChild(scene, "switcher-card-2");
                 const previous = findChild(scene, "switcher-card-5");
                 tryCompare(scene, "reveal", 1, 1500);
-                // One card size; side desktops sit beside the centre one, tilted.
+                // Side desktops sit beside the centre one, tilted and smaller.
                 fuzzyCompare(centre.scale, 658 / 1920, .001);
-                fuzzyCompare(next.scale, 658 / 1920, .001);
+                fuzzyCompare(next.scale, 658 / 1920 * .78, .001);
+                fuzzyCompare(previous.scale, 658 / 1920 * .78, .001);
+                verify(next.scale < centre.scale);
                 fuzzyCompare(next.x - centre.x, 520, .01);
                 fuzzyCompare(centre.x - previous.x, 520, .01);
+                fuzzyCompare(scene.backdropBlur, .85, .001);
+                const blur = findChild(scene, "switcher-backdrop-blur");
+                verify(blur && blur.blurEnabled);
+                fuzzyCompare(blur.blur, .85, .001);
                 verify(centre.z > next.z);
                 compare(next.y, centre.y);
                 compare(findChild(scene, "switcher-card-3").visible, false);
@@ -115,12 +126,13 @@ ShellRoot {
                 reopen();
                 compare(scene.expansion, 0);
                 const side = findChild(scene, "switcher-card-5");
+                fuzzyCompare(side.scale, 658 / 1920 * .78, .001);
                 mouseClick(side, side.width / 2, side.height / 2);
                 compare(scene.picks.join(), "2,2,5");
                 // Choosing fades the overview away; nothing zooms.
                 verify(side.chosen);
                 tryVerify(() => scene.expansion > .2, 300);
-                fuzzyCompare(side.scale, 658 / 1920, .001);
+                verify(side.scale <= 658 / 1920 + .001);
                 verify(side.opacity < 1);
                 tryCompare(scene, "closes", 4, 1000);
                 reopen();
@@ -145,7 +157,7 @@ ShellRoot {
                     scene.open = false;
                     tryCompare(scene, "shown", false, 1000);
                 }
-                console.info("PASS: switcher geometry, wrap, keyboard, click, cancel and expansion");
+                console.info("PASS: blurred switcher, smaller side cards, wrap, keyboard, click, cancel and expansion");
             }
         }
     }

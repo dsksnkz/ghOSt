@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
 import "WorkspaceWheel.js" as Geometry
@@ -18,17 +19,21 @@ Item {
 
     readonly property real designScale: width / 1920
     readonly property real planeHeight: designScale > 0 ? height / designScale : 1080
-    // Every desktop card has one size; stepping only slides them. Side cards
-    // tuck behind the centre one and are dimmed. The shell Scale sizes them.
+    // The centre desktop is the focus; stepping slides the ring past it. Side
+    // desktops sit back, dimmed and smaller. The shell Scale sizes them all.
     readonly property real cardScale: Math.min(Theme.shellScale, 1.5)
     readonly property real centreScale: 658 / 1920 * cardScale
+    readonly property real sideScale: .78
     readonly property real spacing: 520 * cardScale
+    // The wallpaper sharpens into a strong blur as the switcher opens.
+    readonly property real backdropBlur: .85 * reveal
     readonly property real magicScale: 293 / 1920 * cardScale
     readonly property var magic: [
         {key: "special:ai", special: "ai", name: "AI", x: 766},
         {key: "special:music", special: "music", name: "Music", x: 1136}
     ]
-    readonly property string wallpaper: previewMode ? "" : Settings.state.preferences?.wallpaper ? "file://" + Settings.state.preferences.wallpaper : ""
+    property string previewWallpaper: ""
+    readonly property string wallpaper: previewMode ? previewWallpaper : Settings.state.preferences?.wallpaper ? "file://" + Settings.state.preferences.wallpaper : ""
     property var ring: []
     property int target: 0
     property real position: target
@@ -181,8 +186,10 @@ Item {
     }
 
     // Decoded at shell start and shared by every card: opening never waits on it.
+    // The desktop behind the switcher animates from sharp into a strong blur.
     Image {
         id: backdrop
+        objectName: "switcher-backdrop"
         anchors.fill: parent
         source: scene.wallpaper
         sourceSize.width: 1920
@@ -190,6 +197,14 @@ Item {
         asynchronous: true
         visible: scene.shown
         opacity: scene.reveal * (1 - scene.expansion)
+        layer.enabled: scene.shown
+        layer.effect: MultiEffect {
+            objectName: "switcher-backdrop-blur"
+            autoPaddingEnabled: false
+            blurEnabled: true
+            blurMax: 48
+            blur: scene.backdropBlur
+        }
     }
     Rectangle {
         anchors.fill: parent
@@ -250,7 +265,7 @@ Item {
                 z: 10 - distance
                 visible: distance < 1.6
                 opacity: Math.min(1, (1.6 - distance) / .5) * scene.reveal * (scene.handedOver ? 1 : 1 - scene.expansion)
-                scale: scene.centreScale
+                scale: scene.centreScale * (1 - (1 - scene.sideScale) * Math.min(1, card.distance))
                 // Side desktops turn their outer edge towards the viewer, as if on the inside of a curve.
                 transform: Rotation {
                     origin.x: 960
@@ -265,7 +280,7 @@ Item {
                     monitor: scene.monitor
                     wallpaper: scene.wallpaper
                 }
-                // Side desktops sit back: dimmed, not shrunk.
+                // Side desktops sit back behind the centre focus, dimmed as well as smaller.
                 Rectangle {
                     anchors.fill: parent
                     radius: 26

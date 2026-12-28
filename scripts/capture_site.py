@@ -94,7 +94,7 @@ def prepare():
     path.write_text(path.read_text().replace("property var levels: Array(barCount).fill(0)", "property var levels: " + LEVELS))
     path = runtime / "SwitcherScene.qml"
     text = path.read_text()
-    for old, new in (('readonly property string wallpaper: previewMode ? "" :', 'readonly property string wallpaper: previewMode ? Qt.resolvedUrl("frames/wallpaper.png") :'),
+    for old, new in (('property string previewWallpaper: ""', 'property string previewWallpaper: Qt.resolvedUrl("frames/wallpaper.png")'),
                      ("windows: scene.windowsFor(card.modelData)", 'windows: []\n                    sampleFrame: Qt.resolvedUrl("frames/" + card.modelData + ".png")'),
                      ("windows: scene.windowsFor(magicCard.modelData.key)", 'windows: []\n                        sampleFrame: Qt.resolvedUrl("frames/" + magicCard.modelData.special + ".png")')):
         if old not in text:
