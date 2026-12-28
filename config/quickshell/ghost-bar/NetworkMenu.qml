@@ -20,10 +20,16 @@ Item {
     property var joining: null                   // {name, secured} for the join page.
     property var qr: null                        // {name, rows} for the share page.
     property string error: ""
+    // Name of the network a click asked to join; drives the pending animation.
+    property string connectingName: ""
+    // Preview fixtures run without a radio; production reads the real switch.
+    property bool previewWifiEnabled: true
+    readonly property bool wifiEnabled: previewMode ? previewWifiEnabled : Networking.wifiEnabled
     readonly property var device: Desk.wifi
     readonly property var current: Desk.network
-    readonly property string statusText: !device ? "No adapter" : !Networking.wifiEnabled ? "Off"
-        : Desk.wired && !current ? "Ethernet" : current ? "Connected" : "Not connected"
+    readonly property var connectingNetwork: connectingName ? networkNamed(connectingName) : null
+    readonly property string statusText: !device && !previewMode ? "No adapter" : !wifiEnabled ? "Off"
+        : Desk.wired && !current ? "Ethernet" : current || networks.some(n => n.connected) ? "Connected" : connectingName ? "Connecting" : "Not connected"
     readonly property var providers: [
         {id: "auto", name: "Automatic"}, {id: "cloudflare", name: "Cloudflare"}, {id: "google", name: "Google"},
         {id: "quad9", name: "Quad9"}, {id: "adguard", name: "AdGuard"}
@@ -52,6 +58,18 @@ Item {
     function networkNamed(name) {
         return device?.networks.values.find(n => n.name === name) ?? null;
     }
+    function beginConnecting(name) {
+        error = "";
+        connectingName = name || "";
+        if (connectingName)
+            connectTimeout.restart();
+    }
+    function finishConnecting() {
+        connectTimeout.stop();
+        connectingName = "";
+        joining = null;
+        refresh();
+    }
     function open(entry) {
         if (entry.connected) {
             refresh();
@@ -60,7 +78,12 @@ Item {
         }
         const network = networkNamed(entry.name);
         if (network && (entry.known || !entry.secured)) {
+            beginConnecting(entry.name);
             network.connect();
+            return;
+        }
+        if (previewMode) {
+            beginConnecting(entry.name);
             return;
         }
         joining = entry;
@@ -107,12 +130,28 @@ Item {
             }
         }
     }
-    // Connection failures from Quickshell, for the network being joined.
+    // Connection progress and failures from Quickshell, for the pending network.
     Connections {
-        target: menu.joining ? menu.networkNamed(menu.joining.name) : null
+        target: menu.connectingNetwork || (menu.joining ? menu.networkNamed(menu.joining.name) : null)
         ignoreUnknownSignals: true
+        function onConnectedChanged() {
+            if (target?.connected)
+                menu.finishConnecting();
+        }
         function onConnectionFailed(reason) {
-            menu.error = menu.joining.name + ": " + ConnectionFailReason.toString(reason);
+            const name = menu.connectingName || menu.joining?.name || "Network";
+            menu.error = name + ": " + ConnectionFailReason.toString(reason);
+            menu.finishConnecting();
+        }
+    }
+    Timer {
+        id: connectTimeout
+        interval: 15000
+        onTriggered: {
+            if (menu.connectingName) {
+                menu.error = menu.connectingName + ": Connection timed out";
+                menu.finishConnecting();
+            }
         }
     }
 
@@ -177,6 +216,33 @@ Item {
             onToggled: value => parent.toggled(value)
         }
     }
+    // A quarter-turn arc that spins while NetworkManager joins a network.
+    component ConnectingSpinner: Canvas {
+        id: spinner
+        property bool running: true
+        width: 16
+        height: 16
+        opacity: running ? 1 : .5
+        onPaint: {
+            const context = getContext("2d");
+            context.reset();
+            context.strokeStyle = "#ffffff";
+            context.lineWidth = 2;
+            context.lineCap = "round";
+            context.beginPath();
+            context.arc(width / 2, height / 2, Math.min(width, height) / 2 - 2, -Math.PI / 2, Math.PI * 1.05);
+            context.stroke();
+        }
+        NumberAnimation {
+            target: spinner
+            property: "rotation"
+            from: 0
+            to: 360
+            duration: 850
+            loops: Animation.Infinite
+            running: spinner.running && spinner.visible && !Theme.reducedMotion
+        }
+    }
     component Back: Key {
         width: 30
         height: 30
@@ -226,7 +292,7 @@ Item {
                     width: 42
                     height: 42
                     name: "wifi"
-                    opacity: Networking.wifiEnabled ? 1 : .45
+                    opacity: menu.wifiEnabled ? 1 : .45
                 }
                 Row {
                     x: Theme.menuTextX
@@ -249,7 +315,7 @@ Item {
                 Text {
                     x: Theme.menuTextX
                     y: Theme.menuTop + 26
-                    text: Networking.wifiEnabled ? "On" : "Off"
+                    text: menu.wifiEnabled ? "On" : "Off"
                     font.family: Theme.font
                     font.pixelSize: 14
                     color: "#ffffff"
@@ -257,8 +323,8 @@ Item {
                 MenuToggle {
                     x: menu.width - Theme.menuEdge - width
                     y: Theme.menuTop + 12
-                    checked: Networking.wifiEnabled
-                    enabled: !!menu.device
+                    checked: menu.wifiEnabled
+                    enabled: !!menu.device || menu.previewMode
                     hint: "Wi-Fi"
                     onToggled: value => Networking.wifiEnabled = value
                 }
@@ -274,7 +340,7 @@ Item {
                 Row {
                     id: stats
                     readonly property var connected: menu.networks.find(n => n.connected) ?? null
-                    visible: Networking.wifiEnabled || !!Desk.wired
+                    visible: menu.wifiEnabled || !!Desk.wired
                     x: Theme.menuEdge
                     y: Theme.menuRule + Theme.menuSection
                     spacing: 0
@@ -308,7 +374,7 @@ Item {
                     }
                 }
                 Text {
-                    visible: !Networking.wifiEnabled || !menu.device
+                    visible: !menu.wifiEnabled || (!menu.device && !menu.previewMode)
                     x: Theme.menuEdge
                     y: Theme.menuRule + Theme.menuSection
                     text: !menu.device ? "No Wi-Fi adapter" : "Wi-Fi is off"
@@ -320,7 +386,7 @@ Item {
                 // Networks: the connected one in a filled circle, then by signal.
                 Flickable {
                     id: list
-                    visible: Networking.wifiEnabled
+                    visible: menu.wifiEnabled
                     x: 0
                     y: Theme.menuRule + Theme.menuSection + 16 + Theme.menuGap - (Theme.menuRow - 36) / 2
                     width: menu.width
@@ -337,24 +403,29 @@ Item {
                             Item {
                                 id: row
                                 required property var modelData
+                                readonly property bool connecting: menu.connectingName === row.modelData.name && !row.modelData.connected
+                                objectName: "network-row-" + row.modelData.name
                                 width: listColumn.width
                                 height: menu.rowPitch
                                 Rectangle {
+                                    objectName: "network-row-disc"
                                     x: Theme.menuEdge
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 36
                                     height: 36
                                     radius: 18
-                                    color: "#d9d9d9"
+                                    // The active link is the only white filled disc, with black ink.
+                                    color: "#ffffff"
                                     visible: row.modelData.connected
                                 }
                                 Icon {
+                                    objectName: "network-row-icon"
                                     x: Theme.menuEdge + 7
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 22
                                     height: 22
                                     name: "wifi"
-                                    ink: row.modelData.connected ? "#3e3e3e" : "#ffffff"
+                                    ink: row.modelData.connected ? "#000000" : "#ffffff"
                                 }
                                 Text {
                                     x: Theme.menuTextX
@@ -375,6 +446,7 @@ Item {
                                     color: "#575757"
                                 }
                                 Text {
+                                    visible: !row.connecting
                                     anchors.right: parent.right
                                     anchors.rightMargin: Theme.menuEdge
                                     anchors.verticalCenter: parent.verticalCenter
@@ -382,6 +454,27 @@ Item {
                                     font.family: Theme.font
                                     font.pixelSize: 12
                                     color: "#575757"
+                                }
+                                Row {
+                                    objectName: "network-connecting-status"
+                                    visible: row.connecting
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: Theme.menuEdge
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 6
+                                    ConnectingSpinner {
+                                        objectName: "network-connecting-spinner"
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        running: row.connecting
+                                    }
+                                    Text {
+                                        objectName: "network-connecting-label"
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "Connecting…"
+                                        font.family: Theme.font
+                                        font.pixelSize: 12
+                                        color: "#d9d9d9"
+                                    }
                                 }
                                 MouseArea {
                                     anchors.fill: parent
@@ -414,7 +507,7 @@ Item {
                     }
                 }
                 Text {
-                    visible: Networking.wifiEnabled && (menu.networks.length > menu.visibleRows || menu.showAll)
+                    visible: menu.wifiEnabled && (menu.networks.length > menu.visibleRows || menu.showAll)
                     x: (menu.width - width) / 2
                     y: list.y + list.height + Theme.menuGap
                     text: menu.showAll ? "Less" : "More"
@@ -570,10 +663,13 @@ Item {
                             color: "#262626"
                             enabled: !!menu.joining?.name || joinName.text.length > 0
                             onClicked: {
-                                if (menu.joining?.name)
+                                if (menu.joining?.name) {
+                                    menu.beginConnecting(menu.joining.name);
                                     menu.networkNamed(menu.joining.name)?.connectWithPsk(joinPassword.text);
-                                else
+                                } else {
+                                    menu.beginConnecting(joinName.text);
                                     menu.run(joinPassword.text ? ["hidden", joinName.text, joinPassword.text] : ["hidden", joinName.text]);
+                                }
                                 joinPassword.text = "";
                                 joinName.text = "";
                                 menu.page = "";
