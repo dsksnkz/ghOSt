@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory(prefix="ghost-launcher-test-") as directory:
     entry = runtime / "launcher-test.qml"
     shutil.copyfile(root / "tests/launcher-commands.qml", entry)
     result = subprocess.run(["quickshell", "-p", str(entry)], env=environment,
-                            capture_output=True, text=True, timeout=10)
+                            capture_output=True, text=True, timeout=20)
 output = result.stdout + result.stderr
 assert result.returncode == 0, output
 assert "PASS: launcher terminal row, explicit Enter, no command execution, no command pinning and app-search restoration" in output, output

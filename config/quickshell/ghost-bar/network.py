@@ -106,10 +106,28 @@ def saved_names():
             if len(fields) > 1 and fields[1] == '802-11-wireless'}
 
 
+def default_route_device():
+    """The interface currently carrying the default route, without spawning nmcli."""
+    try:
+        for line in Path('/proc/net/route').read_text().splitlines()[1:]:
+            fields = line.split()
+            if len(fields) >= 8 and fields[1] == '00000000' and fields[7] == '00000000':
+                return fields[0]
+    except OSError:
+        pass
+    return ''
+
+
 def active_device():
-    """The device carrying traffic: connected Wi-Fi first, otherwise a wired or other link."""
-    connected = [fields for fields in map(split_fields, nmcli('-t', '-f', 'DEVICE,TYPE,STATE', 'device').splitlines())
-                 if len(fields) > 2 and fields[2] == 'connected' and fields[1] not in ('loopback', 'wifi-p2p')]
+    """The device carrying traffic: the default route, otherwise a connected link."""
+    route = default_route_device()
+    if route:
+        return route
+    try:
+        connected = [fields for fields in map(split_fields, nmcli('-t', '-f', 'DEVICE,TYPE,STATE', 'device').splitlines())
+                     if len(fields) > 2 and fields[2] == 'connected' and fields[1] not in ('loopback', 'wifi-p2p')]
+    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+        return ''
     connected.sort(key=lambda fields: fields[1] != 'wifi')
     return connected[0][0] if connected else ''
 
@@ -127,8 +145,12 @@ def watch():
     saved = saved_names()
     previous, previous_time, previous_device = None, None, None
     while True:
-        listing = nmcli('-t', '-f', 'IN-USE,SSID,SIGNAL,RATE,SECURITY', 'device', 'wifi', 'list', '--rescan', 'no')
-        device = active_device()
+        try:
+            listing = nmcli('-t', '-f', 'IN-USE,SSID,SIGNAL,RATE,SECURITY', 'device', 'wifi', 'list', '--rescan', 'no')
+            device = active_device()
+        except (OSError, RuntimeError, subprocess.TimeoutExpired):
+            time.sleep(1)
+            continue
         result = {'ok': True, 'device': device, 'networks': networks(listing, saved), 'down': None, 'up': None}
         counters, now = traffic(device) if device else None, time.monotonic()
         if device != previous_device:

@@ -92,6 +92,9 @@ Item {
     function megabits(value) {
         return value === null || value === undefined ? "—" : value < 1 ? value.toFixed(2) : value < 10 ? value.toFixed(1) : Math.round(value);
     }
+    function networkSignature(list) {
+        return (list || []).map(n => [n.name, n.connected, n.known, n.secured, n.signal, n.dbm, n.rate].join("\u001f")).join("\n");
+    }
     onCurrentChanged: refresh()
     onActiveChanged: if (!active)
         page = ""
@@ -105,8 +108,13 @@ Item {
             onRead: line => {
                 try {
                     const result = JSON.parse(line);
-                    menu.networks = result.networks;
-                    menu.speed = {down: result.down, up: result.up};
+                    const next = result.networks || [];
+                    // Keep the same array and row delegates while the listing is
+                    // unchanged; live speed updates arrive every second.
+                    if (menu.networkSignature(next) !== menu.networkSignature(menu.networks))
+                        menu.networks = next;
+                    if (menu.speed.down !== result.down || menu.speed.up !== result.up)
+                        menu.speed = {down: result.down, up: result.up};
                 } catch (_) {}
             }
         }

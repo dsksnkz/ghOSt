@@ -23,6 +23,15 @@ Item {
     readonly property var pins: Search.readPins(preferences.pinnedIds)
     readonly property var searchCatalogue: Search.prepare(DesktopEntries.applications.values)
     readonly property bool commandMode: Search.commandMode(query)
+    property var iconCache: ({})
+    function appIcon(entry) {
+        if (!entry?.icon)
+            return "";
+        const key = entry.id + "\u001f" + entry.icon;
+        if (iconCache[key] === undefined)
+            iconCache[key] = Quickshell.iconPath(entry.icon, true);
+        return iconCache[key];
+    }
     // Spotlight behaviour: opening shows only the bar; results expand below
     // once the query has content. Nothing is listed on an empty query.
     readonly property bool resultsVisible: query.trim().length > 0
@@ -228,7 +237,6 @@ Item {
                 width: parent.width
                 height: parent.height
                 radius: 16
-                smoothing: 0.6
                 color: "transparent"
                 hoverFeedback: false
                 hint: row.modelData.name
@@ -242,10 +250,11 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: launcher.appIconSize
                     height: launcher.appIconSize
-                    source: row.modelData.icon ? Quickshell.iconPath(row.modelData.icon, true) : ""
+                    source: launcher.appIcon(row.modelData)
                     sourceSize: Qt.size(launcher.appIconSize * Screen.devicePixelRatio, launcher.appIconSize * Screen.devicePixelRatio)
                     visible: status === Image.Ready
                     fillMode: Image.PreserveAspectFit
+                    asynchronous: true
                     smooth: true
                 }
                 Icon {
