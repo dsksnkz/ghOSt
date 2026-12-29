@@ -101,13 +101,49 @@ def prepare():
             raise RuntimeError("SwitcherScene changed: review the sample-data adapter")
         text = text.replace(old, new)
     path.write_text(text)
-    path = runtime / "SwitcherPreview.qml"
-    text = path.read_text()
-    old = "        Item {\n            width: preview.logicalWidth"
-    if old not in text:
-        raise RuntimeError("SwitcherPreview changed: review the sample-data adapter")
-    path.write_text(text.replace("    property real resolution: 1\n", '    property real resolution: 1\n    property url sampleFrame\n').replace(
-        old, "        Image {\n            anchors.fill: parent\n            source: preview.sampleFrame\n        }\n" + old))
+    # The site renders the preview from prepared desktop frames instead of
+    # live screencopies, so the card is a plain rounded image stack.
+    (runtime / "SwitcherPreview.qml").write_text("""import QtQuick
+import Quickshell
+Item {
+    id: preview
+    required property var windows
+    required property var monitor
+    required property string wallpaper
+    property real resolution: 1
+    property url sampleFrame
+    readonly property real cornerRadius: 26
+
+    Rectangle {
+        anchors.fill: parent
+        radius: preview.cornerRadius
+        color: "#0b0b0b"
+    }
+    Image {
+        anchors.fill: parent
+        source: preview.wallpaper
+        sourceSize.width: 1920
+        fillMode: Image.PreserveAspectCrop
+    }
+    Image {
+        anchors.fill: parent
+        source: preview.sampleFrame
+        fillMode: Image.Stretch
+    }
+    Rectangle {
+        width: parent.width
+        height: Theme.railHeight
+        color: "#191919"
+        Text {
+            anchors.centerIn: parent
+            text: Qt.formatDateTime(Desk.now, "HH:mm")
+            font.family: Theme.font
+            font.pixelSize: 20
+            color: "#ffffff"
+        }
+    }
+}
+""")
     # Sample networks and devices in the menus; nothing is read from this machine.
     adapters = {
         "NetworkMenu.qml": (
@@ -140,7 +176,8 @@ def prepare():
         path.write_text(text)
     entries = WORK / "apps/applications"
     entries.mkdir(parents=True)
-    for name, icon in (("Files", "folder"), ("Terminal", "terminal"), ("Browser", "app"), ("Music", "volume")):
+    for name, icon in (("Files", "folder"), ("Terminal", "terminal"), ("Browser", "app"),
+                       ("Music", "volume"), ("Settings", "settings")):
         (entries / (name.lower() + ".desktop")).write_text(
             f"[Desktop Entry]\nType=Application\nName={name}\nExec=true\nIcon={runtime}/icons/white/{icon}.svg\n")
     return runtime
@@ -191,20 +228,20 @@ def main():
     runtime = prepare()
     desk = WORK / "wallpaper.png"
     wallpaper(desk)
-    magick(desk, "-resize", "1920x1080", runtime / "frames/wallpaper.png")
+    magick(desk, "-resize", "1920x1080", "-depth", "8", runtime / "frames/wallpaper.png")
     art = runtime / "sample-art.png"
     magick(desk, "-crop", "1200x1200+1300+200", "+repage", "-resize", "528x528", "-brightness-contrast", "18x20", art)
     render(runtime, ("rail", "calendar", "media", "settings", "launcher", "network", "bluetooth", "battery", "power"))
 
     # Sample windows for the switcher cards: real panels placed on empty desktops.
     blank = ("-size", "1920x1080", "xc:none")
-    magick(*blank, "(", WORK / "settings.png", "-resize", "1500x", ")", "-gravity", "center", "-composite", runtime / "frames/1.png")
-    magick(*blank, "(", WORK / "calendar.png", "-resize", "1400x", ")", "-gravity", "center", "-composite", runtime / "frames/2.png")
-    magick(*blank, "(", WORK / "launcher.png", "-resize", "1000x", ")", "-gravity", "center", "-composite", runtime / "frames/5.png")
-    magick(*blank, "(", WORK / "media.png", "-resize", "900x", ")", "-gravity", "center", "-composite", runtime / "frames/music.png")
-    magick(*blank, runtime / "frames/ai.png")
+    magick(*blank, "(", WORK / "settings.png", "-resize", "1500x", ")", "-gravity", "center", "-composite", "-depth", "8", runtime / "frames/1.png")
+    magick(*blank, "(", WORK / "calendar.png", "-resize", "1400x", ")", "-gravity", "center", "-composite", "-depth", "8", runtime / "frames/2.png")
+    magick(*blank, "(", WORK / "launcher.png", "-resize", "1000x", ")", "-gravity", "center", "-composite", "-depth", "8", runtime / "frames/5.png")
+    magick(*blank, "(", WORK / "media.png", "-resize", "900x", ")", "-gravity", "center", "-composite", "-depth", "8", runtime / "frames/music.png")
+    magick(*blank, "-depth", "8", runtime / "frames/ai.png")
     for name in (3, 4):
-        magick(*blank, runtime / f"frames/{name}.png")
+        magick(*blank, "-depth", "8", runtime / f"frames/{name}.png")
     render(runtime, ("switcher",))
 
     SITE.mkdir(parents=True, exist_ok=True)

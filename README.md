@@ -15,7 +15,11 @@
 
 **Top bar.** Desktops on the left, the clock in the middle, and Wi-Fi, Bluetooth, volume, battery and power on the right. The current track and a small spectrum show while music plays. The desktop counter turns like a drum of numbers, or becomes one dot per desktop where a two-lobed liquid bridge morphs between the old and new desktop; pick either under Settings → Shell → Desktop switcher. New screenshots leave a thumbnail in the rail for ten seconds, with a right-click menu to open, crop or delete the saved file. Right-hand icons answer the pointer with a flat macOS-style plate that settles in, presses down and stays lit while its menu is open.
 
+![The ghOSt top bar](site/assets/product/rail.webp)
+
 **Calendar.** Click the clock for the date, the weather, memory, storage and CPU meters, Wi-Fi, Bluetooth and battery summaries, and a sound panel with output and microphone levels, device switching and EasyEffects bypass and presets.
+
+![The calendar panel](site/assets/product/calendar.webp)
 
 **Menus.** Each top bar icon opens its own menu.
 
@@ -35,6 +39,8 @@
 
 **Launcher, music and settings.** Super+Space searches your apps. The music player puts the artwork over a live spectrum. Settings holds wallpaper, sound, display and the rest in one window.
 
+![The app launcher](site/assets/product/launcher.webp)
+
 **Companion apps.** The installer offers [picktures](https://github.com/dsksnkz/QuickApps/tree/main/picktures), a fast image viewer from QuickApps, and `ghost update` keeps it up to date alongside the shell.
 
 <table>
@@ -45,6 +51,8 @@
 </table>
 
 **Lock and login.** A clock over your wallpaper; any key brings up the password field. A matching login screen is included.
+
+![The ghOSt login screen](site/assets/product/login.webp)
 
 ## Install
 

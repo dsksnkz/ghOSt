@@ -49,7 +49,7 @@ ShellRoot {
                 id: launcherFrame
                 visible: stage.scene === "launcher"
                 width: 560
-                height: 328
+                height: launcher.implicitHeight + 32
                 color: "#191919"
                 radius: 22
                 smoothing: 0.6
@@ -154,6 +154,7 @@ ShellRoot {
                     settings.choose("general");
                     item = settings;
                 } else if (scene === "launcher") {
+                    launcher.query = "e";
                     item = launcherFrame;
                 } else if (scene === "media") {
                     item = mediaFrame;
