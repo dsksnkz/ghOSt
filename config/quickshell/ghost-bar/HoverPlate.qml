@@ -15,6 +15,8 @@ Item {
     property real inset: 2
     property color tint: "#ffffff"
     property real strength: .11
+    // Some rail controls draw their own plate and use only the spring state.
+    property bool showFill: true
 
     readonly property bool lit: hovered || active
     // One spring carries the whole response, so plate and disc cannot drift apart.
@@ -42,6 +44,7 @@ Item {
 
     Rectangle {
         objectName: "rail-hover-plate-fill"
+        visible: root.showFill
         anchors.fill: parent
         anchors.margins: root.inset
         radius: Math.min(width, height) * .3

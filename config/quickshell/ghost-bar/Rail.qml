@@ -264,13 +264,28 @@ Item {
                         }
                     }
                 }
+                // The right corner sits in one quiet tray: light square plates
+                // for Wi-Fi and Bluetooth, a plain volume glyph, the battery
+                // percentage pill and power.
+                Rectangle {
+                    id: rightTray
+                    objectName: "rail-right-tray"
+                    visible: bar.elementVisible("network") || bar.elementVisible("bluetooth")
+                        || bar.elementVisible("volume") || bar.elementVisible("battery") || bar.elementVisible("power")
+                    x: controls.width - 12 - width
+                    y: 3
+                    width: 168
+                    height: 28
+                    radius: 9
+                    color: "#262626"
+                }
                 Key {
                     hoverFeedback: false
                     pressFeedback: false
                     objectName: "rail-element-network"
                     visible: bar.elementVisible("network")
-                    x: bar.elementX("network", controls.width - 229)
-                    y: 2
+                    x: controls.width - 176
+                    y: 3
                     width: 28
                     height: 28
                     hint: "Wi-Fi"
@@ -281,17 +296,18 @@ Item {
                         hovered: parent.hovered
                         pressed: parent.pressed
                         active: Desk.panel === "network" && Desk.panelScreen === bar.screenName
+                        showFill: false
                     }
                     Rectangle {
-                        objectName: "rail-network-dot"
+                        objectName: "rail-network-plate"
                         anchors.centerIn: parent
-                        width: 26
-                        height: 26
-                        radius: 13
-                        color: networkHover.lit ? "#ffffff" : "#d9d9d9"
-                        scale: networkHover.swell
+                        width: 22
+                        height: 22
+                        radius: 7
+                        color: networkHover.lit ? "#ffffff" : "#c8c8c8"
+                        scale: 1 + .05 * networkHover.presence - .05 * networkHover.squeeze
                         // Lit while any link is up: Wi-Fi on, or a cable plugged in.
-                        opacity: bar.networkLit ? 1 : 0
+                        opacity: bar.networkLit ? 1 : .38
                         Behavior on color {
                             ColorAnimation { duration: Theme.reducedMotion ? 0 : 140 }
                         }
@@ -306,7 +322,8 @@ Item {
                         width: 16
                         height: 16
                         name: Desk.wired && !Desk.network && !bar.fixtureMode ? "ethernet" : "wifi"
-                        black: bar.networkLit
+                        black: true
+                        opacity: bar.networkLit ? 1 : .55
                     }
                 }
                 Key {
@@ -314,8 +331,8 @@ Item {
                     pressFeedback: false
                     objectName: "rail-element-bluetooth"
                     visible: bar.elementVisible("bluetooth")
-                    x: bar.elementX("bluetooth", controls.width - 187)
-                    y: 2
+                    x: controls.width - 148
+                    y: 3
                     width: 28
                     height: 28
                     hint: "Bluetooth"
@@ -326,16 +343,17 @@ Item {
                         hovered: parent.hovered
                         pressed: parent.pressed
                         active: Desk.panel === "bluetooth" && Desk.panelScreen === bar.screenName
+                        showFill: false
                     }
                     Rectangle {
-                        objectName: "rail-bluetooth-dot"
+                        objectName: "rail-bluetooth-plate"
                         anchors.centerIn: parent
-                        width: 26
-                        height: 26
-                        radius: 13
-                        color: bluetoothHover.lit ? "#ffffff" : "#d9d9d9"
-                        scale: bluetoothHover.swell
-                        opacity: bar.fixtureMode || !!Desk.adapter?.enabled ? 1 : 0
+                        width: 22
+                        height: 22
+                        radius: 7
+                        color: bluetoothHover.lit ? "#ffffff" : "#c8c8c8"
+                        scale: 1 + .05 * bluetoothHover.presence - .05 * bluetoothHover.squeeze
+                        opacity: bar.fixtureMode || !!Desk.adapter?.enabled ? 1 : .38
                         Behavior on color {
                             ColorAnimation { duration: Theme.reducedMotion ? 0 : 140 }
                         }
@@ -348,7 +366,8 @@ Item {
                         width: 16
                         height: 16
                         name: "bluetooth"
-                        black: bar.fixtureMode || !!Desk.adapter?.enabled
+                        black: true
+                        opacity: bar.fixtureMode || !!Desk.adapter?.enabled ? 1 : .55
                     }
                 }
                 Key {
@@ -356,8 +375,8 @@ Item {
                     pressFeedback: false
                     objectName: "rail-element-volume"
                     visible: bar.elementVisible("volume")
-                    x: bar.elementX("volume", controls.width - 150)
-                    y: 2
+                    x: controls.width - 120
+                    y: 3
                     width: 28
                     height: 28
                     hint: "Volume controls"
@@ -387,11 +406,11 @@ Item {
                     id: batteryKey
                     // A desktop without a battery has nothing to show here.
                     visible: bar.elementVisible("battery") && (Desk.hasBattery || bar.previewMode)
-                    x: bar.elementX("battery", controls.width - 122)
-                    y: 2
-                    width: 40
+                    x: controls.width - 92
+                    y: 3
+                    width: 48
                     height: 28
-                    hint: "Battery " + Desk.charge + "%"
+                    hint: "Battery " + (bar.fixtureMode ? 100 : Desk.charge) + "%"
                     onClicked: bar.open("battery", this)
                     readonly property bool charging: Desk.battery?.state === UPowerDeviceState.Charging || Desk.battery?.state === UPowerDeviceState.PendingCharge
                     HoverPlate {
@@ -400,70 +419,49 @@ Item {
                         hovered: parent.hovered
                         pressed: parent.pressed
                         active: Desk.panel === "battery" && Desk.panelScreen === bar.screenName
-                    }
-                    // A horizontal battery with the level written inside it.
-                    SvgIcon {
-                        visible: batteryKey.charging
-                        x: 0
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 10
-                        height: 10
-                        name: "lightning"
+                        showFill: false
                     }
                     Rectangle {
-                        id: batteryBody
-                        objectName: "rail-battery-body"
-                        x: 10
-                        y: 8
-                        width: 26
-                        height: 13
-                        radius: 4
-                        color: "transparent"
-                        border.width: 1
-                        border.color: Desk.charge <= 15 && !batteryKey.charging ? "#e08a8a" : "#bdbdbd"
-                        Rectangle {
-                            x: 2
-                            y: 2
-                            width: Math.round((parent.width - 4) * Math.max(0, Math.min(100, bar.fixtureMode ? 100 : Desk.charge)) / 100)
-                            height: parent.height - 4
-                            radius: 2
-                            color: "#ffffff"
-                            opacity: .16
+                        id: batteryPill
+                        objectName: "rail-battery-pill"
+                        anchors.centerIn: parent
+                        width: 46
+                        height: 22
+                        radius: 11
+                        color: batteryHover.lit ? "#3d3d3d" : "#303030"
+                        scale: 1 - .03 * batteryHover.squeeze
+                        Behavior on color {
+                            ColorAnimation { duration: Theme.reducedMotion ? 0 : 140 }
                         }
-                        Text {
+                        Row {
                             anchors.centerIn: parent
-                            text: bar.fixtureMode ? "100" : Desk.charge
-                            font.family: Theme.font
-                            font.pixelSize: 9
-                            font.weight: Theme.demiWeight
-                            color: "#ffffff"
+                            spacing: 3
+                            SvgIcon {
+                                visible: batteryKey.charging
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 9
+                                height: 9
+                                name: "lightning"
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: (bar.fixtureMode ? 100 : Desk.charge) + "%"
+                                font.family: Theme.font
+                                font.pixelSize: 12
+                                font.weight: Theme.mediumWeight
+                                color: "#ffffff"
+                            }
                         }
                     }
-                    Rectangle {
-                        x: batteryBody.x + batteryBody.width + 1
-                        y: batteryBody.y + 4
-                        width: 2
-                        height: 5
-                        radius: 1
-                        color: "#bdbdbd"
-                    }
-                }
-                Rectangle {
-                    x: bar.elementX("power", controls.width - 62) - 16
-                    visible: bar.elementVisible("power") && batteryKey.visible
-                    y: 1
-                    width: 1
-                    height: 30
-                    color: "#2c2c2c"
                 }
                 Key {
                     hoverFeedback: false
                     pressFeedback: false
                     objectName: "rail-element-power"
                     visible: bar.elementVisible("power")
-                    x: bar.elementX("power", controls.width - 62)
-                    y: 2
-                    width: 38
+                    x: controls.width - 44
+                    y: 3
+                    width: 28
                     height: 28
                     hint: "Power"
                     onClicked: bar.open("session", this)
@@ -493,7 +491,7 @@ Item {
             railWidth: bar.width,
             clockCenterX: centerClock.mapToItem(bar, centerClock.width / 2, 0).x,
             clockInkCenter: railTime.mapToItem(bar, 0, railTime.inkCenterY).y,
-            batteryIconCenter: batteryBody.mapToItem(bar, 0, batteryBody.height / 2).y,
+            batteryIconCenter: batteryPill.mapToItem(bar, 0, batteryPill.height / 2).y,
             rightIcons: icons.map(icon => ({
                         width: icon.width,
                         height: icon.height,
