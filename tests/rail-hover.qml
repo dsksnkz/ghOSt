@@ -55,7 +55,8 @@ ShellRoot {
                 const bluetoothPlate = findChild(bluetooth, "rail-bluetooth-plate");
                 const batteryPill = findChild(battery, "rail-battery-pill");
                 verify(tray !== null && tray.visible);
-                compare(tray.color, "#262626");
+                compare(tray.color, "#2f2f2f");
+                compare(tray.border.color, "#454545");
                 // Light plates carry Wi-Fi and Bluetooth; the pill carries the percentage.
                 verify(networkPlate !== null && bluetoothPlate !== null && batteryPill !== null);
                 compare(networkPlate.color, "#c8c8c8");

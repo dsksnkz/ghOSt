@@ -278,7 +278,9 @@ Item {
                     width: 168
                     height: 28
                     radius: 9
-                    color: "#262626"
+                    color: "#2f2f2f"
+                    border.width: 1
+                    border.color: "#454545"
                 }
                 Key {
                     hoverFeedback: false
