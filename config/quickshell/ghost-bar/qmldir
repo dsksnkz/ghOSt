@@ -58,6 +58,9 @@ BluetoothMenu 1.0 BluetoothMenu.qml
 singleton AirPods 1.0 AirPods.qml
 ListeningMode 1.0 ListeningMode.qml
 MenuToggle 1.0 MenuToggle.qml
+MenuCaption 1.0 MenuCaption.qml
+MenuSwitch 1.0 MenuSwitch.qml
+MenuBack 1.0 MenuBack.qml
 BatteryMenu 1.0 BatteryMenu.qml
 PowerMenu 1.0 PowerMenu.qml
 PowerFan 1.0 PowerFan.qml

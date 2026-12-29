@@ -163,10 +163,6 @@ Item {
         }
     }
 
-    component Caption: Label {
-        font.pixelSize: 11
-        color: Theme.muted
-    }
     component Field: Rectangle {
         property alias text: input.text
         property alias echoMode: input.echoMode
@@ -205,25 +201,6 @@ Item {
             onAccepted: parent.accepted()
         }
     }
-    component Switch: Item {
-        property string name: ""
-        property bool checked: false
-        signal toggled(bool value)
-        width: parent.width
-        height: 30
-        Label {
-            anchors.verticalCenter: parent.verticalCenter
-            text: parent.name
-            font.pixelSize: 13
-        }
-        MenuToggle {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            checked: parent.checked
-            hint: parent.name
-            onToggled: value => parent.toggled(value)
-        }
-    }
     // A quarter-turn arc that spins while NetworkManager joins a network.
     component ConnectingSpinner: Canvas {
         id: spinner
@@ -251,23 +228,6 @@ Item {
             running: spinner.running && spinner.visible && !Theme.reducedMotion
         }
     }
-    component Back: Key {
-        width: 30
-        height: 30
-        radius: 8
-        hint: "Back"
-        onClicked: {
-            menu.page = "";
-            menu.error = "";
-        }
-        SvgIcon {
-            anchors.centerIn: parent
-            width: 18
-            height: 18
-            name: "back"
-        }
-    }
-
     // Two pages side by side; the second slides in over the first.
     Item {
         anchors.fill: parent
@@ -552,7 +512,12 @@ Item {
 
                     Row {
                         spacing: 10
-                        Back {}
+                        MenuBack {
+                            onClicked: {
+                                menu.page = "";
+                                menu.error = "";
+                            }
+                        }
                         Label {
                             anchors.verticalCenter: parent.verticalCenter
                             width: Theme.menuInner - 40
@@ -576,16 +541,16 @@ Item {
                             columns: 2
                             columnSpacing: 18
                             rowSpacing: 6
-                            Caption { text: "Address" }
+                            MenuCaption { text: "Address" }
                             Label { text: menu.info.address || "—"; font.pixelSize: 12 }
-                            Caption { text: "Gateway" }
+                            MenuCaption { text: "Gateway" }
                             Label { text: menu.info.gateway || "—"; font.pixelSize: 12 }
-                            Caption { text: "DNS" }
+                            MenuCaption { text: "DNS" }
                             Label { text: (menu.info.dns || []).join(", ") || "—"; font.pixelSize: 12; width: 260 }
-                            Caption { text: "Speed" }
+                            MenuCaption { text: "Speed" }
                             Label { text: "↓ " + menu.megabits(menu.speed.down) + "  ↑ " + menu.megabits(menu.speed.up) + " Mbps"; font.pixelSize: 12 }
                         }
-                        Caption { text: "DNS provider" }
+                        MenuCaption { text: "DNS provider" }
                         Flow {
                             width: parent.width
                             spacing: 6
@@ -604,12 +569,12 @@ Item {
                                 }
                             }
                         }
-                        Switch {
+                        MenuSwitch {
                             name: "Join automatically"
                             checked: !!menu.info.autoconnect
                             onToggled: value => menu.run(["autoconnect", menu.info.name, value ? "yes" : "no"])
                         }
-                        Switch {
+                        MenuSwitch {
                             name: "Private address"
                             checked: !!menu.info.private
                             onToggled: value => menu.run(["private", menu.info.name, value ? "yes" : "no"])
@@ -717,7 +682,7 @@ Item {
                                 }
                             }
                         }
-                        Caption {
+                        MenuCaption {
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
                             text: "Scan with a phone camera to join"

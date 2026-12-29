@@ -77,10 +77,6 @@ Item {
     onActiveChanged: if (!active)
         selected = null
 
-    component Caption: Label {
-        font.pixelSize: 11
-        color: Theme.muted
-    }
     // Device kind drawn from BlueZ's icon name with Material Symbols.
     component Glyph: Item {
         property string kind: ""
@@ -95,25 +91,6 @@ Item {
             width: 24
             height: 24
             name: parent.family
-        }
-    }
-    component Switch: Item {
-        property string name: ""
-        property bool checked: false
-        signal toggled(bool value)
-        width: parent.width
-        height: 30
-        Label {
-            anchors.verticalCenter: parent.verticalCenter
-            text: parent.name
-            font.pixelSize: 13
-        }
-        MenuToggle {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            checked: parent.checked
-            hint: parent.name
-            onToggled: value => parent.toggled(value)
         }
     }
 
@@ -458,18 +435,8 @@ Item {
                     spacing: Theme.menuGap
                     Row {
                         spacing: 10
-                        Key {
-                            width: 30
-                            height: 30
-                            radius: 8
-                            hint: "Back"
+                        MenuBack {
                             onClicked: menu.selected = null
-                            SvgIcon {
-                                anchors.centerIn: parent
-                                width: 18
-                                height: 18
-                                name: "back"
-                            }
                         }
                         Label {
                             anchors.verticalCenter: parent.verticalCenter
@@ -483,27 +450,27 @@ Item {
                         height: 1
                         color: "#5a5a5a"
                     }
-                    Caption {
+                    MenuCaption {
                         text: (menu.selected === menu.headset && menu.pods.model ? menu.pods.model + "  ·  " : "") + (menu.selected?.address ?? "")
                     }
-                    Switch {
+                    MenuSwitch {
                         visible: menu.selected === menu.headset && menu.podsReady && menu.pods.conversation !== undefined
                         name: "Conversation awareness"
                         checked: !!menu.pods.conversation
                         onToggled: value => AirPods.send("conversation " + (value ? "on" : "off"))
                     }
-                    Caption {
+                    MenuCaption {
                         visible: menu.selected === menu.headset && !!menu.pods.error
                         width: parent.width
                         wrapMode: Text.WordWrap
                         text: menu.pods.error ?? ""
                     }
-                    Switch {
+                    MenuSwitch {
                         name: "Connect automatically"
                         checked: !!menu.selected?.trusted
                         onToggled: value => menu.selected.trusted = value
                     }
-                    Switch {
+                    MenuSwitch {
                         name: "Visible to other devices"
                         checked: !!menu.adapter?.discoverable
                         onToggled: value => menu.adapter.discoverable = value
