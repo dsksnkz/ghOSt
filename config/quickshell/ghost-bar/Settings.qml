@@ -21,6 +21,7 @@ Singleton {
             }
         })
     property string error: ""
+    property string lastResponse: ""
     readonly property bool busy: change.running
     // Actions requested while one is running wait their turn instead of being lost.
     property var queued: []
@@ -41,6 +42,11 @@ Singleton {
         };
     }
     function receive(text) {
+        // Periodic status reads often carry an identical payload; keep the
+        // existing state object so bindings across the shell do not churn.
+        if (text === lastResponse)
+            return;
+        lastResponse = text;
         try {
             const result = JSON.parse(text);
             if (!result.ok) {
