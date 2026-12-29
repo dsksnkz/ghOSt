@@ -2,7 +2,7 @@ import QtQuick
 
 // Standalone assets; no system icon theme or other rice is required.
 Item {
-    id: icon
+    id: svgItem
 
     property string name: "settings"
     property bool black: false
@@ -21,46 +21,68 @@ Item {
     readonly property int pixels: Math.max(1, Math.round(Math.min(width, height) * ratio * pixelScale))
     property point snap: Qt.point(0, 0)
     property bool measureQueued: false
+    property bool alive: true
+    property var ancestorSignals: []
+
     function measure() {
-        if (width <= 0 || height <= 0 || !visible)
+        if (!svgItem.alive || svgItem.width <= 0 || svgItem.height <= 0 || !svgItem.visible)
             return;
-        const start = mapToItem(null, 0, 0), end = mapToItem(null, width, 0);
-        const scale = Math.abs(end.x - start.x) / width;
-        if (scale > 0 && Math.abs(scale - pixelScale) > .0001)
-            pixelScale = scale;
+        const start = svgItem.mapToItem(null, 0, 0), end = svgItem.mapToItem(null, svgItem.width, 0);
+        const scale = Math.abs(end.x - start.x) / svgItem.width;
+        if (scale > 0 && Math.abs(scale - svgItem.pixelScale) > .0001)
+            svgItem.pixelScale = scale;
         // Offset, in this item's units, that moves the raster's corner onto a pixel.
+        const ratio = svgItem.ratio, pixelScale = svgItem.pixelScale, pixels = svgItem.pixels;
         const size = pixels / (ratio * pixelScale);
-        const left = start.x + (width - size) / 2 * pixelScale, top = start.y + (height - size) / 2 * pixelScale;
+        const left = start.x + (svgItem.width - size) / 2 * pixelScale;
+        const top = start.y + (svgItem.height - size) / 2 * pixelScale;
         const next = Qt.point((Math.round(left * ratio) / ratio - left) / pixelScale,
                               (Math.round(top * ratio) / ratio - top) / pixelScale);
-        if (Math.abs(next.x - snap.x) > .0001 || Math.abs(next.y - snap.y) > .0001)
-            snap = next;
+        if (Math.abs(next.x - svgItem.snap.x) > .0001 || Math.abs(next.y - svgItem.snap.y) > .0001)
+            svgItem.snap = next;
     }
     function requestMeasure() {
-        if (measureQueued)
+        if (!svgItem.alive || svgItem.measureQueued)
             return;
-        measureQueued = true;
+        svgItem.measureQueued = true;
         Qt.callLater(() => {
-            icon.measureQueued = false;
-            icon.measure();
+            if (!svgItem.alive)
+                return;
+            svgItem.measureQueued = false;
+            svgItem.measure();
         });
     }
     // Layout can settle after Component.onCompleted, and scaled ancestors move
     // the raster onto a new fractional position. Re-measure whenever any of
     // them moves or changes scale, not only when this icon's own x/y changes.
     function watchAncestors() {
-        let ancestor = icon.parent;
+        let ancestor = svgItem.parent;
         while (ancestor) {
             for (const signal of ["xChanged", "yChanged", "widthChanged", "heightChanged", "scaleChanged", "visibleChanged"]) {
-                if (ancestor[signal] && ancestor[signal].connect)
-                    ancestor[signal].connect(requestMeasure);
+                if (ancestor[signal] && ancestor[signal].connect) {
+                    const handler = () => svgItem.requestMeasure();
+                    ancestor[signal].connect(handler);
+                    svgItem.ancestorSignals.push({ancestor: ancestor, signal: signal, handler: handler});
+                }
             }
             ancestor = ancestor.parent;
         }
     }
+    function unwatchAncestors() {
+        for (const connection of svgItem.ancestorSignals) {
+            try {
+                connection.ancestor[connection.signal].disconnect(connection.handler);
+            } catch (_) {}
+        }
+        svgItem.ancestorSignals = [];
+    }
     Component.onCompleted: {
         watchAncestors();
         requestMeasure();
+    }
+    Component.onDestruction: {
+        svgItem.alive = false;
+        svgItem.unwatchAncestors();
     }
     onWidthChanged: requestMeasure()
     onHeightChanged: requestMeasure()
@@ -71,16 +93,16 @@ Item {
     Image {
         id: artwork
 
-        readonly property real size: icon.pixels / (icon.ratio * icon.pixelScale)
-        x: (icon.width - size) / 2 + icon.snap.x
-        y: (icon.height - size) / 2 + icon.snap.y
+        readonly property real size: svgItem.pixels / (svgItem.ratio * svgItem.pixelScale)
+        x: (svgItem.width - size) / 2 + svgItem.snap.x
+        y: (svgItem.height - size) / 2 + svgItem.snap.y
         width: size
         height: size
         // Version the cache key when replacing the pack during a live reload.
-        source: "icons/" + (icon.black ? "black/" : "white/") + icon.name + ".svg?v=ghost-20261025"
-        sourceSize.width: icon.pixels
-        sourceSize.height: icon.pixels
-        fillMode: icon.fillMode
+        source: "icons/" + (svgItem.black ? "black/" : "white/") + svgItem.name + ".svg?v=ghost-20261025"
+        sourceSize.width: svgItem.pixels
+        sourceSize.height: svgItem.pixels
+        fillMode: svgItem.fillMode
         smooth: true
     }
 }
