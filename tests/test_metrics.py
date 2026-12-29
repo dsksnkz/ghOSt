@@ -47,6 +47,17 @@ class Telemetry(unittest.TestCase):
         self.assertEqual(metrics.frequency('cpu MHz : 1000\ncpu MHz : 3000\n'), 2000)
         self.assertIsNone(metrics.frequency('processor : 0'))
 
+    def test_sysfs_clock_ignores_unreadable_cores(self):
+        class File:
+            def __init__(self, value):
+                self.value = value
+            def read_text(self):
+                if self.value is None:
+                    raise OSError('gone')
+                return self.value
+        self.assertEqual(metrics.sysfs_frequency([File('1000000\n'), File('3000000\n'), File(None), File('bad')]), 2000)
+        self.assertIsNone(metrics.sysfs_frequency([File(None)]))
+
     def test_missing_gpu_is_unknown(self):
         with patch.object(metrics.subprocess, 'run', side_effect=FileNotFoundError), patch.object(metrics.Path, 'glob', return_value=[]):
             self.assertIsNone(metrics.gpu_percent())

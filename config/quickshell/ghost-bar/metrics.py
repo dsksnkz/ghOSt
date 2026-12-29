@@ -30,6 +30,16 @@ def frequency(text):
     return round(sum(values) / len(values)) if values else None
 
 
+def sysfs_frequency(paths):
+    values = []
+    for path in paths:
+        try:
+            values.append(int(path.read_text()) / 1000)
+        except (OSError, ValueError):
+            pass
+    return round(sum(values) / len(values)) if values else None
+
+
 def gpu_percent():
     # NVIDIA is queried only for the selected GPU view. A missing device is unknown, not 0%.
     try:
@@ -88,6 +98,9 @@ def storage_usage(path=None):
 
 def stream_all():
     ceiling = maximum_frequency()
+    # Reading the per-core cpufreq files avoids parsing all of /proc/cpuinfo
+    # every second; the text parser remains the fallback for older kernels.
+    frequency_paths = sorted(Path('/sys/devices/system/cpu').glob('cpu[0-9]*/cpufreq/scaling_cur_freq'))
     # A short first interval, so the first line already carries a CPU reading.
     try:
         previous = cpu_counters(Path('/proc/stat').read_text())
@@ -104,18 +117,20 @@ def stream_all():
             previous = current
         except (OSError, ValueError):
             pass
-        for key, read in [('memory', lambda: memory_percent(Path('/proc/meminfo').read_text())),
-                          ('processor', lambda: frequency(Path('/proc/cpuinfo').read_text())), ('gpu', gpu_percent)]:
-            try:
-                data[key] = read()
-            except (OSError, ValueError):
-                pass
+        try:
+            data['processor'] = sysfs_frequency(frequency_paths)
+            if data['processor'] is None:
+                data['processor'] = frequency(Path('/proc/cpuinfo').read_text())
+        except (OSError, ValueError):
+            pass
         try:
             usage = memory_usage(Path('/proc/meminfo').read_text())
             if usage:
+                data['memory'] = round(100 * usage['used'] / usage['total'], 1)
                 data['memoryUsed'], data['memoryTotal'] = usage['used'], usage['total']
         except (OSError, ValueError):
             pass
+        data['gpu'] = gpu_percent()
         disk = storage_usage()
         if disk:
             data['storageUsed'], data['storageTotal'] = disk['used'], disk['total']
