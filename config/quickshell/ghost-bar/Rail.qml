@@ -141,7 +141,8 @@ Item {
                     clip: true
                     MusicBar {
                         objectName: "rail-element-music"
-                        active: bar.active && visible
+                        // The media panel owns playback polling and Cava while open.
+                        active: bar.active && visible && !(Desk.panel === "media" && Desk.panelScreen === bar.screenName)
                         width: 220
                         height: 28
                         onExpanded: bar.open("media", this)
