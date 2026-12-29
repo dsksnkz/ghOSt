@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell.Services.Mpris
+import "MediaTime.js" as MediaTime
 
 // Popup opened from the rail's audio element: track, artwork, transport and seek
 // over the live spectrum.
@@ -17,9 +18,6 @@ Item {
     readonly property int centerX: width / 2
     implicitHeight: 296
 
-    function timecode(seconds) {
-        return Math.floor(Math.max(0, seconds) / 60) + ":" + String(Math.floor(Math.max(0, seconds) % 60)).padStart(2, "0");
-    }
     // Mirrored around the artwork, bass outermost so it stays visible beside the cover.
     function level(index) {
         const side = (bars.count - 1) / 2;
@@ -218,7 +216,7 @@ Item {
         height: 20
         verticalAlignment: Text.AlignVCenter
         horizontalAlignment: Text.AlignRight
-        text: media.timecode(media.player?.position ?? 0)
+        text: MediaTime.timecode(media.player?.position ?? 0)
         font.pixelSize: 11
     }
     Rectangle {
@@ -256,7 +254,7 @@ Item {
         width: 42
         height: 20
         verticalAlignment: Text.AlignVCenter
-        text: media.timecode(media.length)
+        text: MediaTime.timecode(media.length)
         font.pixelSize: 11
     }
 }

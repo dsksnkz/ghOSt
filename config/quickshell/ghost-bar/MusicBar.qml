@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Services.Mpris
+import "MediaTime.js" as MediaTime
 
 // Compact rail uses real audio behind the title and transport controls.
 Item {
@@ -41,9 +42,6 @@ Item {
                 }
             }
         }
-    }
-    function timecode(seconds) {
-        return Math.floor(Math.max(0, seconds) / 60) + ":" + String(Math.floor(Math.max(0, seconds) % 60)).padStart(2, "0");
     }
     NumberAnimation on phase {
         from: 0
@@ -166,12 +164,12 @@ Item {
             width: parent.width
             Label {
                 width: parent.width / 2
-                text: music.timecode(music.player?.position ?? 0)
+                text: MediaTime.timecode(music.player?.position ?? 0)
             }
             Label {
                 width: parent.width / 2
                 horizontalAlignment: Text.AlignRight
-                text: music.timecode(music.player?.length ?? 0)
+                text: MediaTime.timecode(music.player?.length ?? 0)
             }
         }
         Row {
