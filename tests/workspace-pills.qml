@@ -89,6 +89,12 @@ ShellRoot {
                 tryCompare(wheel, "fixtureWorkspace", 1);
                 compare(wheel.travel, 1);
                 tryCompare(wheel, "position", 0, 3000);
+                // Past desktop 5 the five-dot window slides: 1 is hidden and 2–6 remain.
+                wheel.fixtureWorkspace = 6;
+                tryCompare(wheel, "position", 4, 3000);
+                compare(wheel.workspaceRing.join(","), "2,3,4,5,6");
+                compare(wheel.pillAt(9.5), 0);
+                compare(wheel.pillAt(89.5), 4);
                 style("numbers");
                 compare(canvas.visible, false);
                 compare(digits.visible, true);

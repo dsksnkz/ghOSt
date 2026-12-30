@@ -1,12 +1,11 @@
 // Deterministic cylindrical projection; the component owns input and animation.
 function ring(workspaces, current) {
-    var ids = [1, 2, 3, 4, 5];
-    workspaces.forEach(function (w) {
-        if (w.id > 5 && w.windows > 0 && ids.indexOf(w.id) < 0) ids.push(w.id);
-    });
-    // Show a manually opened higher empty desktop without adding a scroll target.
-    if (current > 5 && ids.indexOf(current) < 0) ids.push(current);
-    return ids.sort(function (a, b) { return a - b; });
+    // Five visible slots: once the desktop passes 5, slide the window forward
+    // so 1 drops off the left and the current desktop stays at the right end.
+    var end = Math.max(5, current || 1);
+    var ids = [];
+    for (var id = end - 4; id <= end; id++) ids.push(id);
+    return ids;
 }
 function modulo(value, count) { return ((value % count) + count) % count; }
 function distance(from, to, count, direction) {

@@ -1,8 +1,10 @@
 const assert = require('node:assert/strict');
 const geometry = require('../config/quickshell/ghost-bar/WorkspaceWheel.js');
 assert.deepEqual(geometry.ring([],1), [1,2,3,4,5]);
-assert.deepEqual(geometry.ring([{id:8,windows:1},{id:6,windows:0},{id:-4,windows:1}],1),[1,2,3,4,5,8]);
-assert.deepEqual(geometry.ring([],7),[1,2,3,4,5,7]);
+assert.deepEqual(geometry.ring([],5), [1,2,3,4,5]);
+assert.deepEqual(geometry.ring([],6), [2,3,4,5,6]);
+assert.deepEqual(geometry.ring([{id:8,windows:1},{id:6,windows:0},{id:-4,windows:1}],7),[3,4,5,6,7]);
+assert.deepEqual(geometry.ring([{id:8,windows:1}],8),[4,5,6,7,8]);
 assert.equal(geometry.distance(4,0,5,0),1);
 assert.equal(geometry.distance(0,4,5,0),-1);
 assert.equal(geometry.distance(0,3,5,1),3);
@@ -58,7 +60,11 @@ for(const t of [.05,.2,.5,.75,.95]) {
     if(forward.tail) {
         assert.ok(Math.abs((forward.tail.x-59.5)+(back.tail.x-59.5))<1e-9);
         assert.ok(Math.abs(forward.tail.r-back.tail.r)<1e-9);
+    }
+    if(forward.bridge) {
         assert.ok(Math.abs(forward.bridge.waist-back.bridge.waist)<1e-9);
+    } else {
+        assert.equal(back.bridge,null);
     }
 }
 // The drop lands whole and pinches off completely.
