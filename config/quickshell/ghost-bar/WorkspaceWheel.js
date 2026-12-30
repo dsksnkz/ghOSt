@@ -44,11 +44,35 @@ function smoothstep(t) {
     t = Math.max(0, Math.min(1, t));
     return t * t * (3 - 2 * t);
 }
-// The active light joins the two neighbouring dots into one liquid bridge. The
+// The active light joins two neighbouring positions into one liquid bridge. The
 // arriving lobe grows over the first half, both lobes fill the middle frame, then
-// the departing lobe lets go. Direction only decides which dot is behind the other,
-// so a step back mirrors a step forward exactly. The row does not wrap on screen,
-// so a ring wrap becomes a leave-and-land instead of a slide across every dot.
+// the departing lobe lets go.
+function morph(progress, startX, endX, radius) {
+    var t = Math.max(0, Math.min(1, progress));
+    var targetRadius = radius * smoothstep(Math.min(1, t * 2));
+    var sourceRadius = radius * (1 - smoothstep(Math.max(0, t * 2 - 1)));
+    var result = {
+        head: {x: endX, rx: targetRadius, ry: targetRadius},
+        tail: null,
+        bridge: null
+    };
+    if (sourceRadius > .3)
+        result.tail = {x: startX, r: sourceRadius};
+    if (sourceRadius > .3 && targetRadius > .3) {
+        result.bridge = {
+            x1: startX,
+            x2: endX,
+            r1: sourceRadius,
+            r2: targetRadius,
+            // Pinched waist between the two lobes, like the reference morph.
+            waist: Math.min(sourceRadius, targetRadius) * .5
+        };
+    }
+    return result;
+}
+// Direction only decides which dot is behind the other, so a step back mirrors a
+// step forward exactly. The row does not wrap on screen, so a ring wrap becomes a
+// leave-and-land instead of a slide across every dot.
 function drop(position, count, pitch, centreX, radius, direction) {
     if (count < 1) return {nearest: 0, dots: [], head: null, tail: null, bridge: null, wrap: false};
     var positions = pills(count, pitch, centreX);
@@ -78,24 +102,10 @@ function drop(position, count, pitch, centreX, radius, direction) {
         result.head = {x: positions[leaving ? source : target], rx: size, ry: size};
         return result;
     }
-    var startX = positions[source];
-    var endX = positions[target];
-    // Both ends fill by the midpoint; afterwards the old end is released.
-    var targetRadius = radius * smoothstep(Math.min(1, t * 2));
-    var sourceRadius = radius * (1 - smoothstep(Math.max(0, t * 2 - 1)));
-    result.head = {x: endX, rx: targetRadius, ry: targetRadius};
-    if (sourceRadius > .3)
-        result.tail = {x: startX, r: sourceRadius};
-    if (sourceRadius > .3 && targetRadius > .3) {
-        result.bridge = {
-            x1: startX,
-            x2: endX,
-            r1: sourceRadius,
-            r2: targetRadius,
-            // Pinched waist between the two lobes, like the reference morph.
-            waist: Math.min(sourceRadius, targetRadius) * .5
-        };
-    }
+    var lobes = morph(t, positions[source], positions[target], radius);
+    result.head = lobes.head;
+    result.tail = lobes.tail;
+    result.bridge = lobes.bridge;
     return result;
 }
-if (typeof module !== 'undefined') module.exports = {ring, modulo, distance, project, pills, drop, smoothstep};
+if (typeof module !== 'undefined') module.exports = {ring, modulo, distance, project, pills, drop, morph, smoothstep};

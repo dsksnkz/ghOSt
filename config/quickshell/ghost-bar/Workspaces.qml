@@ -16,11 +16,19 @@ Item {
             }))
     readonly property var workspaceRing: Geometry.ring(population, current)
     readonly property string ringSignature: workspaceRing.join(",")
+    readonly property int ringEnd: Math.max(5, current || 1)
     property real position: 0
     property int targetIndex: 0
     property int inputDirection: 0
     property real scrollRemainder: 0
     property bool ready: false
+    // The five-slot window slides once the current desktop crosses 5.
+    property real windowEnd: 5
+    property real shiftFromEnd: 5
+    property real shiftToEnd: 5
+    property int shiftFromWorkspace: 1
+    property int shiftToWorkspace: 1
+    property int lastWorkspace: 1
     // Two styles share one ring and one animation: the drum of numbers, or a row of
     // dots with a drop of light that flows between them.
     readonly property string style: Settings.state.preferences?.workspaceStyle ?? "numbers"
@@ -55,15 +63,48 @@ Item {
     }
     function reset() {
         rotation.stop();
+        windowShift.stop();
         targetIndex = workspaceRing.indexOf(current);
         position = targetIndex;
+        windowEnd = ringEnd;
+        shiftFromEnd = ringEnd;
+        shiftToEnd = ringEnd;
+        shiftFromWorkspace = current;
+        shiftToWorkspace = current;
+        lastWorkspace = current;
     }
     function move() {
         if (!ready)
             return;
-        const count = workspaceRing.length;
+        const oldWorkspace = lastWorkspace;
+        const oldEnd = Math.max(5, oldWorkspace || 1);
+        const newEnd = Math.max(5, current || 1);
+        const ring = Geometry.ring(population, current);
+        const count = ring.length;
+        const next = ring.indexOf(current);
+        lastWorkspace = current;
+        if (oldEnd !== newEnd) {
+            rotation.stop();
+            targetIndex = next;
+            position = next;
+            travel = current > oldWorkspace ? 1 : -1;
+            inputDirection = 0;
+            shiftFromWorkspace = oldWorkspace;
+            shiftToWorkspace = current;
+            shiftFromEnd = windowEnd;
+            shiftToEnd = newEnd;
+            windowShift.stop();
+            if (Theme.reducedMotion || Math.abs(windowEnd - newEnd) < .001)
+                windowEnd = newEnd;
+            else {
+                windowShift.to = newEnd;
+                windowShift.restart();
+            }
+            return;
+        }
+        windowShift.stop();
+        windowEnd = newEnd;
         const from = Geometry.modulo(targetIndex, count);
-        const next = workspaceRing.indexOf(current);
         // Dots do not wrap on screen: a chosen dot travels straight down the row. A
         // scroll still steps through the ring, so leaving an end crosses over.
         const delta = !pills || inputDirection ? Geometry.distance(from, next, count, inputDirection) : next - from;
@@ -108,8 +149,6 @@ Item {
     height: 46
     clip: true
     onCurrentChanged: move()
-    onRingSignatureChanged: if (ready)
-        reset()
     Component.onCompleted: {
         reset();
         ready = true;
@@ -119,7 +158,9 @@ Item {
         function onReducedMotionChanged() {
             if (Theme.reducedMotion) {
                 rotation.stop();
+                windowShift.stop();
                 wheel.position = wheel.targetIndex;
+                wheel.windowEnd = wheel.ringEnd;
             }
         }
     }
@@ -137,6 +178,14 @@ Item {
             if (wheel.pills && !Theme.reducedMotion)
                 settleMotion.restart();
         }
+    }
+    NumberAnimation {
+        id: windowShift
+        target: wheel
+        property: "windowEnd"
+        duration: Theme.reducedMotion ? 0 : wheel.pills ? 430 : 320
+        easing.type: wheel.pills ? Easing.BezierSpline : Easing.OutCubic
+        easing.bezierCurve: [.34, .08, .18, 1, 1, 1]
     }
     NumberAnimation {
         id: settleMotion
@@ -213,14 +262,34 @@ Item {
             const count = wheel.workspaceRing.length;
             const y = wheel.pillCentreY;
             const radius = wheel.pillRadius;
-            const shape = Geometry.drop(wheel.position, count, wheel.pillPitch, wheel.pillCentreX, radius, wheel.travel);
+            const pitch = wheel.pillPitch;
+            const centreX = wheel.pillCentreX;
+            const sliding = Math.abs(wheel.windowEnd - wheel.ringEnd) > .0005;
+            let shape;
+            if (sliding && wheel.shiftFromWorkspace > 0) {
+                const oldX = centreX + (wheel.shiftFromWorkspace - wheel.windowEnd + 2) * pitch;
+                const targetX = centreX + (wheel.shiftToWorkspace - wheel.windowEnd + 2) * pitch;
+                const span = wheel.shiftToEnd - wheel.shiftFromEnd;
+                const progress = Math.abs(span) < .0001 ? 1 : Math.max(0, Math.min(1, (wheel.windowEnd - wheel.shiftFromEnd) / span));
+                shape = Geometry.morph(progress, oldX, targetX, radius);
+            } else {
+                shape = Geometry.drop(wheel.position, count, pitch, centreX, radius, wheel.travel);
+            }
             if (!shape.head)
                 return;
-            // Keep the grey base dot visible while a white lobe is smaller than it,
-            // then hide it when the white lobe fully covers the dot.
-            for (let i = 0; i < count; i++) {
-                const x = shape.dots[i];
+            // The visible window is anchored to the animated end, so an outgoing
+            // dot can leave through one edge while the next enters the other.
+            const start = wheel.windowEnd - 4;
+            const first = Math.max(1, Math.floor(start) - 1);
+            const last = Math.ceil(wheel.windowEnd) + 1;
+            const ringStart = wheel.ringEnd - 4;
+            for (let id = first; id <= last; id++) {
+                const x = centreX + (id - start - 2) * pitch;
+                if (x < -radius || x > width + radius)
+                    continue;
                 let size = radius;
+                // Keep the grey base dot visible while a white lobe is smaller than it,
+                // then hide it when the white lobe fully covers the dot.
                 if (shape.tail && shape.tail.r >= radius * .98
                         && Math.abs(x - shape.tail.x) < .5)
                     size = 0;
@@ -232,7 +301,7 @@ Item {
                     continue;
                 ctx.beginPath();
                 ctx.arc(x, y, size, 0, Math.PI * 2);
-                ctx.fillStyle = i === wheel.hovered ? "#c0c0c0" : "#5d5d5d";
+                ctx.fillStyle = id - ringStart === wheel.hovered ? "#c0c0c0" : "#5d5d5d";
                 ctx.fill();
             }
             ctx.fillStyle = "#ffffff";
@@ -267,6 +336,9 @@ Item {
         Connections {
             target: wheel
             function onPositionChanged() {
+                pillsCanvas.requestPaint();
+            }
+            function onWindowEndChanged() {
                 pillsCanvas.requestPaint();
             }
             function onHoveredChanged() {
@@ -353,7 +425,8 @@ Item {
             ring: workspaceRing,
             position,
             target: targetIndex,
-            moving: rotation.running,
+            windowEnd,
+            moving: rotation.running || windowShift.running,
             remainder: scrollRemainder,
             rendered
         };

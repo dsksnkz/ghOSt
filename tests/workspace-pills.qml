@@ -91,10 +91,19 @@ ShellRoot {
                 tryCompare(wheel, "position", 0, 3000);
                 // Past desktop 5 the five-dot window slides: 1 is hidden and 2–6 remain.
                 wheel.fixtureWorkspace = 6;
-                tryCompare(wheel, "position", 4, 3000);
+                wait(80);
+                verify(wheel.windowEnd > 5 && wheel.windowEnd < 6);
+                tryCompare(wheel, "windowEnd", 6, 3000);
+                compare(wheel.position, 4);
                 compare(wheel.workspaceRing.join(","), "2,3,4,5,6");
                 compare(wheel.pillAt(9.5), 0);
                 compare(wheel.pillAt(89.5), 4);
+                // Returning to 5 slides the window back the other way.
+                wheel.fixtureWorkspace = 5;
+                wait(80);
+                verify(wheel.windowEnd > 5 && wheel.windowEnd < 6);
+                tryCompare(wheel, "windowEnd", 5, 3000);
+                compare(wheel.workspaceRing.join(","), "1,2,3,4,5");
                 style("numbers");
                 compare(canvas.visible, false);
                 compare(digits.visible, true);
