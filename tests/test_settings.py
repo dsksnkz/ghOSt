@@ -52,6 +52,15 @@ class Settings(unittest.TestCase):
         for value in ('dots',3,None,['pills']):
             backend.save(backend.paths()[0],{'workspaceStyle':value})
             self.assertEqual(backend.preferences()['workspaceStyle'],'numbers')
+    def test_multi_output_defaults_and_saved_value_is_sanitized(self):
+        self.assertEqual(backend.preferences()['multiOutput'],{'mode':'off','devices':[]})
+        backend.save(backend.paths()[0],{'multiOutput':{'mode':'combined','devices':[
+            'speakers','speakers','bad name','ghost_multi_output',3,'headphones']}})
+        self.assertEqual(backend.preferences()['multiOutput'],
+            {'mode':'combined','devices':['speakers','headphones']})
+        for value in ('loud', 3, None, {'mode':'combined','devices':'speakers'}):
+            backend.save(backend.paths()[0],{'multiOutput':value})
+            self.assertEqual(backend.preferences()['multiOutput'],{'mode':'off','devices':[]})
     def test_old_sounds_key_is_dropped(self):
         backend.save(backend.paths()[0], {'sounds': {'volume': 37}})
         self.assertNotIn('sounds', backend.preferences())
@@ -189,6 +198,164 @@ class Settings(unittest.TestCase):
             backend.usage(True);backend.usage(True)
             run.assert_not_called()
         self.assertEqual(backend.usage()['seconds'],0)
+
+class FakePulse:
+    def __init__(self):
+        self.sinks = {'speakers','headphones','hdmi'}
+        self.modules = {}
+        self.default = 'headphones'
+        self.next_id = 700
+        self.fail_on = None
+        self.loads = 0
+        self.calls = []
+    def __call__(self, argv):
+        self.calls.append(argv)
+        if argv[0] != 'pactl':
+            raise OSError('unavailable')
+        if argv[1:3] == ['list','short']:
+            if argv[3] == 'sinks':
+                names = sorted(self.sinks)
+                if any(name == 'module-combine-sink' for name,_ in self.modules.values()):
+                    names.append(backend.MULTI_SINK)
+                return '\n'.join(f'{i}\t{name}\tPipeWire\tfloat32le 2ch' for i,name in enumerate(names))
+            if argv[3] == 'modules':
+                return '\n'.join(f'{ident}\t{name}\t{args}' for ident,(name,args) in self.modules.items())
+        if argv[1:] == ['get-default-sink']:
+            return self.default
+        if argv[1] == 'set-default-sink':
+            if argv[2] not in self.sinks and argv[2] != backend.MULTI_SINK:
+                raise ValueError('No such sink')
+            if argv[2] == backend.MULTI_SINK and not any(name == 'module-combine-sink' for name,_ in self.modules.values()):
+                raise ValueError('No such sink')
+            self.default = argv[2]
+            return ''
+        if argv[1] == 'load-module':
+            self.loads += 1
+            if self.fail_on == self.loads:
+                raise ValueError('load failed')
+            ident = str(self.next_id); self.next_id += 1
+            self.modules[ident] = (argv[2], argv[3] if len(argv) > 3 else '')
+            return ident
+        if argv[1] == 'unload-module':
+            self.modules.pop(argv[2], None)
+            if not any(name == 'module-combine-sink' for name,_ in self.modules.values()):
+                pass
+            if self.default == backend.MULTI_SINK and not any(name == 'module-combine-sink' for name,_ in self.modules.values()):
+                self.default = 'headphones'
+            return ''
+        raise AssertionError(argv)
+
+class MultiOutput(unittest.TestCase):
+    def setUp(self):
+        self.directory=tempfile.TemporaryDirectory()
+        self.env=patch.dict(os.environ,{'XDG_CONFIG_HOME':self.directory.name+'/config',
+                                        'XDG_STATE_HOME':self.directory.name+'/state'})
+        self.env.start()
+        self.pulse=FakePulse()
+        self.run=patch.object(backend,'run',side_effect=self.pulse)
+        self.run.start()
+    def tearDown(self):
+        self.run.stop(); self.env.stop(); self.directory.cleanup()
+    def test_combined_creates_virtual_sink_and_restores_default(self):
+        backend.action('audio-multi','combined|speakers,headphones')
+        self.assertEqual(backend.preferences()['multiOutput'],
+            {'mode':'combined','devices':['speakers','headphones']})
+        state=backend.routing_state()
+        self.assertEqual(state['mode'],'combined')
+        self.assertEqual(state['previousDefault'],'headphones')
+        self.assertEqual(self.pulse.default,backend.MULTI_SINK)
+        module_id=str(self.pulse.next_id-1)
+        self.assertEqual(self.pulse.modules[module_id][0],'module-combine-sink')
+        self.assertIn('slaves=speakers,headphones',self.pulse.modules[module_id][1])
+        self.assertIn('sink_name=ghost_multi_output',self.pulse.modules[module_id][1])
+        self.assertTrue(backend.multi_active())
+        loads=self.pulse.loads
+        backend.action('audio-multi','combined|speakers,headphones')
+        self.assertEqual(self.pulse.loads,loads)
+        self.pulse.default='speakers'
+        backend.action('audio-multi','combined|speakers,headphones')
+        self.assertEqual(self.pulse.loads,loads)
+        self.assertEqual(self.pulse.default,backend.MULTI_SINK)
+        self.assertEqual(backend.routing_state()['previousDefault'],'speakers')
+        backend.action('audio-multi','off|speakers,headphones')
+        self.assertEqual(self.pulse.modules,{})
+        self.assertEqual(self.pulse.default,'speakers')
+        self.assertEqual(backend.preferences()['multiOutput'],
+            {'mode':'off','devices':['speakers','headphones']})
+        self.assertFalse(backend.multi_active())
+    def test_combined_and_mirror_validate_without_touching_audio(self):
+        cases=(
+            ('combined|speakers','Choose at least two'),
+            ('combined|speakers,missing','Selected output device is unavailable'),
+            ('combined|speakers,easyeffects_sink','Choose a playback output device'),
+            ('combined|speakers,bad name','Invalid output device'),
+            ('combined|ghost_multi_output,speakers','Invalid output device'),
+            ('mirror|headphones','Choose at least one other'),
+            ('mirror|missing','Selected output device is unavailable'),
+            ('mirror|','Choose at least one other'),
+            ('loud|speakers','Expected off, combined, mirror'),
+            ('combined','Expected mode|devices'),
+        )
+        for value,message in cases:
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError,message):backend.action('audio-multi',value)
+        self.assertEqual(self.pulse.modules,{})
+        self.assertEqual(self.pulse.default,'headphones')
+        self.assertEqual(backend.preferences()['multiOutput'],{'mode':'off','devices':[]})
+        self.assertFalse(any(call[:2]==['pactl','load-module'] for call in self.pulse.calls))
+    def test_mirror_keeps_default_and_links_other_outputs(self):
+        backend.action('audio-multi','mirror|speakers,headphones,hdmi')
+        self.assertEqual(self.pulse.default,'headphones')
+        self.assertEqual(backend.preferences()['multiOutput'],
+            {'mode':'mirror','devices':['speakers','headphones','hdmi']})
+        modules=list(self.pulse.modules.values())
+        self.assertEqual(len(modules),2)
+        self.assertTrue(all(name=='module-loopback' for name,_ in modules))
+        args='\n'.join(args for _,args in modules)
+        self.assertIn('source=headphones.monitor sink=speakers',args)
+        self.assertIn('source=headphones.monitor sink=hdmi',args)
+        self.assertNotIn('sink=headphones',args)
+        self.assertTrue(backend.multi_active())
+        backend.action('audio-multi','mirror|speakers')
+        self.assertEqual(len(self.pulse.modules),1)
+        self.pulse.default='speakers'
+        backend.action('audio-multi','off|speakers')
+        self.assertEqual(self.pulse.modules,{})
+        self.assertEqual(self.pulse.default,'speakers')
+        self.assertFalse(backend.multi_active())
+    def test_mirror_rolls_back_partial_modules_and_marks_off(self):
+        self.pulse.fail_on=2
+        with self.assertRaisesRegex(ValueError,'Could not start mirroring'):
+            backend.action('audio-multi','mirror|speakers,hdmi')
+        self.assertEqual(self.pulse.modules,{})
+        self.assertEqual(backend.preferences()['multiOutput'],{'mode':'off','devices':['speakers','hdmi']})
+        self.assertEqual(backend.routing_state()['mode'],'off')
+    def test_combined_failure_cleans_virtual_default_and_preference(self):
+        def run(argv):
+            result=self.pulse(argv)
+            if argv[1:3]==['set-default-sink',backend.MULTI_SINK]:
+                raise ValueError('denied')
+            return result
+        with patch.object(backend,'run',side_effect=run):
+            with self.assertRaisesRegex(ValueError,'Could not create combined output'):
+                backend.action('audio-multi','combined|speakers,hdmi')
+        self.assertEqual(self.pulse.modules,{})
+        self.assertEqual(self.pulse.default,'headphones')
+        self.assertEqual(backend.preferences()['multiOutput'],{'mode':'off','devices':['speakers','hdmi']})
+        self.assertEqual(backend.routing_state()['mode'],'off')
+    def test_off_allows_disconnected_saved_devices(self):
+        backend.save(backend.paths()[0],{'multiOutput':{'mode':'combined','devices':['speakers','gone']}})
+        backend.action('audio-multi','off|speakers,gone')
+        self.assertEqual(backend.preferences()['multiOutput'],
+            {'mode':'off','devices':['speakers','gone']})
+    def test_missing_modules_make_saved_routing_inactive(self):
+        backend.action('audio-multi','combined|speakers,hdmi')
+        self.assertTrue(backend.multi_active())
+        self.pulse.modules.clear()
+        self.assertFalse(backend.multi_active())
+        backend.action('audio-multi','combined|speakers,hdmi')
+        self.assertEqual(len(self.pulse.modules),1)
+        self.assertTrue(backend.multi_active())
 
 class WorkspaceRing(unittest.TestCase):
     def test_empty_desktops_are_included(self):

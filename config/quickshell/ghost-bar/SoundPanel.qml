@@ -60,7 +60,8 @@ Item {
         const virtual = properties["node.virtual"];
         if (virtual === true || virtual === "true")
             return false;
-        return node.name !== "easyeffects_sink" && node.name !== "easyeffects_source";
+        return node.name !== "easyeffects_sink" && node.name !== "easyeffects_source"
+            && !String(node.name || "").startsWith("ghost_multi_");
     }
     readonly property var liveOutputs: Pipewire.nodes.values.filter(n => !n.isStream && n.isSink && n.audio && usable(n))
     readonly property var liveInputs: Pipewire.nodes.values.filter(n => !n.isStream && !n.isSink && n.audio && usable(n))

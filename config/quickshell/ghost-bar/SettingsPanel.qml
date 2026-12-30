@@ -44,6 +44,12 @@ Item {
     property string portraitError: ""
     property string nameDraft: ""
     property bool nameSubmitted: false
+    property string fixtureMultiMode: "off"
+    property var fixtureMultiDevices: []
+    readonly property var previewOutputs: [
+        {name: "speakers", description: "Speakers"},
+        {name: "headphones", description: "Headphones"}
+    ]
     readonly property string displayHost: previewMode ? fixtureHost : details.host || "Computer"
     readonly property url portraitSource: previewMode ? (fixturePortrait.toString() || Qt.resolvedUrl("artwork/profile.jpg")) : (details.preferences?.profilePicture || Qt.resolvedUrl("artwork/profile.jpg"))
     // Controls keep their size and the layout uses the window's room, as in
@@ -84,12 +90,58 @@ Item {
                 reducedMotion: false,
                 autoHideBar: false,
                 workspaceStyle: "numbers",
+                multiOutput: {
+                    mode: "off",
+                    devices: []
+                },
                 widgets: {}
             }
         }) : Settings.state
-    readonly property var outputs: Pipewire.nodes.values.filter(n => !n.isStream && n.isSink && n.audio)
+    function usableOutput(node) {
+        const properties = node?.properties || {};
+        const virtual = properties["node.virtual"];
+        if (virtual === true || virtual === "true")
+            return false;
+        return node.name !== "easyeffects_sink" && !String(node.name || "").startsWith("ghost_multi_");
+    }
+    readonly property var outputs: Pipewire.nodes.values.filter(n => !n.isStream && n.isSink && n.audio && settings.usableOutput(n))
     readonly property var inputs: Pipewire.nodes.values.filter(n => !n.isStream && !n.isSink && n.audio)
     readonly property var source: Pipewire.defaultAudioSource
+    readonly property var multiConfig: previewMode ? ({
+            mode: fixtureMultiMode,
+            devices: fixtureMultiDevices
+        }) : (details.preferences?.multiOutput || ({
+            mode: "off",
+            devices: []
+        }))
+    readonly property string multiMode: multiConfig.mode || "off"
+    readonly property var multiDevices: multiConfig.devices || []
+    readonly property var multiOutputs: previewMode ? previewOutputs : outputs
+    function multiSelected(name) {
+        return multiDevices.indexOf(name) >= 0;
+    }
+    function multiNote(mode) {
+        if (mode === "combined")
+            return "Combined creates one virtual output that plays to every device switched on and becomes the default output.";
+        if (mode === "mirror")
+            return "Mirror keeps the current output and copies its sound to the other devices switched on.";
+        return "Off plays through one output at a time. Choose devices here, then pick Combined or Mirror.";
+    }
+    function setMultiOutput(mode, devices) {
+        if (previewMode) {
+            fixtureMultiMode = mode;
+            fixtureMultiDevices = devices.slice();
+            return;
+        }
+        settings.apply("audio-multi", mode + "|" + devices.join(","));
+    }
+    function chooseMultiMode(mode) {
+        setMultiOutput(mode, multiDevices);
+    }
+    function toggleMultiDevice(name) {
+        const devices = multiSelected(name) ? multiDevices.filter(entry => entry !== name) : multiDevices.concat([name]);
+        setMultiOutput(multiMode, devices);
+    }
     readonly property var categories: Navigation.categories()
     readonly property var filteredCategories: categories.filter(c => !query || c.name.toLowerCase().includes(query.toLowerCase()))
     readonly property var categoryGroups: Navigation.groups()
@@ -318,6 +370,9 @@ Item {
         return JSON.stringify({
             wallpaperPickerVisible: wallpaperDialog.visible,
             wallpaperPreviewReady: wallpaperDialog.imageReady,
+            multiMode,
+            multiDevices,
+            multiActive: !previewMode && !!Settings.state.multiOutput?.active,
             page,
             query,
             x,
@@ -658,6 +713,8 @@ Item {
         property string icon: "settings"
         property var options: []
         property string value: ""
+        property real optionWidth: 88
+        readonly property real optionsWidth: options.length * optionWidth + Math.max(0, options.length - 1) * 6
         signal chosen(string value)
         width: parent.width
         height: settings.controlHeight
@@ -675,7 +732,7 @@ Item {
             x: 48
             y: (parent.height - height) / 2
             height: 22
-            width: parent.width - 250
+            width: parent.width - 88 - choiceRow.optionsWidth
             text: choiceRow.name
             font.pixelSize: 13
         }
@@ -689,7 +746,7 @@ Item {
                 Key {
                     required property var modelData
                     objectName: "settings-choice-" + modelData.value
-                    width: 88
+                    width: choiceRow.optionWidth
                     height: 32
                     radius: 8
                     text: modelData.label
@@ -1126,12 +1183,7 @@ Item {
             Section {
                 title: "Output device"
                 Repeater {
-                    model: settings.previewMode ? [
-                        {
-                            description: "Speakers",
-                            name: "preview"
-                        }
-                    ] : settings.outputs
+                    model: settings.multiOutputs
                     DeviceRow {
                         required property var modelData
                         icon: "volume"
@@ -1144,6 +1196,53 @@ Item {
                 Note {
                     visible: !settings.previewMode && !settings.outputs.length
                     text: "No output devices"
+                }
+            }
+            Section {
+                title: "Multi-device playback"
+                ChoiceRow {
+                    objectName: "settings-multi-mode"
+                    name: "Playback mode"
+                    icon: "volume"
+                    optionWidth: 78
+                    options: [
+                        {
+                            value: "off",
+                            label: "Off"
+                        },
+                        {
+                            value: "combined",
+                            label: "Combined"
+                        },
+                        {
+                            value: "mirror",
+                            label: "Mirror"
+                        }
+                    ]
+                    value: settings.multiMode
+                    onChosen: value => settings.chooseMultiMode(value)
+                }
+                Note {
+                    text: settings.multiNote(settings.multiMode)
+                }
+                Repeater {
+                    model: settings.multiOutputs
+                    ToggleRow {
+                        required property var modelData
+                        objectName: "settings-multi-device"
+                        icon: "volume"
+                        name: modelData.description || modelData.name
+                        checked: settings.multiSelected(modelData.name)
+                        onToggled: value => settings.toggleMultiDevice(modelData.name)
+                    }
+                }
+                Note {
+                    visible: !settings.multiOutputs.length
+                    text: "No output devices"
+                }
+                Note {
+                    visible: !settings.previewMode && Settings.error !== ""
+                    text: Settings.error
                 }
             }
             ControlGroup {

@@ -105,6 +105,19 @@ state = json.loads(call('settings', 'query', 'sound'))
 assert state['groupCategories'] == [['sound']]
 capture('settings-search-sound')
 call('settings', 'query', '')
+call('settings', 'page', 'sound')
+state = json.loads(call('settings', 'multi-device', 'speakers'))
+assert state['multiDevices'] == ['speakers']
+state = json.loads(call('settings', 'multi-device', 'headphones'))
+assert state['multiDevices'] == ['speakers', 'headphones']
+state = json.loads(call('settings', 'multi-mode', 'combined'))
+assert state['multiMode'] == 'combined'
+assert state['multiDevices'] == ['speakers', 'headphones']
+time.sleep(.2)
+capture('settings-sound-multi')
+call('settings', 'reset', '')
+state = json.loads(call('settings', 'page', 'sound'))
+assert state['multiMode'] == 'off' and state['multiDevices'] == []
 for page in ('desktop', 'calendar', 'rail', 'session'):
     call('page', page)
     time.sleep(1.6)

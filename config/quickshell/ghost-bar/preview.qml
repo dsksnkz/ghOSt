@@ -275,10 +275,16 @@ ShellRoot {
                     settingsPreview.saveName();
                 if (action === "name-cancel")
                     settingsPreview.cancelName();
+                if (action === "multi-mode")
+                    settingsPreview.chooseMultiMode(value);
+                if (action === "multi-device")
+                    settingsPreview.toggleMultiDevice(value);
                 if (action === "reset") {
                     settingsPreview.fixtureHost = "Unit-01";
                     settingsPreview.fixturePortrait = "";
                     settingsPreview.portraitChooserRequested = false;
+                    settingsPreview.fixtureMultiMode = "off";
+                    settingsPreview.fixtureMultiDevices = [];
                 }
                 return settingsPreview.status();
             }

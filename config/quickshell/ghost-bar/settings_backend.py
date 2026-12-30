@@ -19,12 +19,21 @@ SCALES = {'shellScale': (0.75, 1.5), 'settingsZoom': (0.75, 1.5)}
 
 DEFAULTS = {'reducedMotion': False, 'usageTracking': False, 'autoHideBar': False, 'shellScale': 1.0, 'settingsZoom': 1.0,
     'workspaceStyle': 'numbers',
+    'multiOutput': {'mode': 'off', 'devices': []},
     'widgets': {
     'network': True, 'bluetooth': True, 'volume': True,
     'brightness': True, 'notifications': True}}
 
 # The rail desktop indicator: the rotating drum of numbers, or one dot per desktop.
 WORKSPACE_STYLES = ('numbers', 'pills')
+# Multi-device playback uses pulse-protocol modules provided by both
+# pipewire-pulse and PulseAudio. Combined is one virtual sink over several
+# devices; mirror keeps the current output and copies it with loopbacks.
+MULTI_MODES = ('off', 'combined', 'mirror')
+MULTI_SINK = 'ghost_multi_output'
+MULTI_PREFIX = 'ghost_multi_'
+OUTPUT_NAME = re.compile(r'^[A-Za-z0-9_.:-]{1,200}$')
+MAX_MULTI_DEVICES = 8
 
 def paths():
     home = Path.home()
@@ -70,6 +79,16 @@ def preferences():
             result[key] = data[key]
     if data.get('workspaceStyle') in WORKSPACE_STYLES:
         result['workspaceStyle'] = data['workspaceStyle']
+    multi = data.get('multiOutput')
+    if isinstance(multi, dict) and multi.get('mode') in MULTI_MODES:
+        devices = multi.get('devices')
+        if isinstance(devices, list):
+            result['multiOutput'] = {
+                'mode': multi['mode'],
+                'devices': [name for name in dict.fromkeys(devices)
+                            if isinstance(name, str) and OUTPUT_NAME.fullmatch(name)
+                            and not name.startswith(MULTI_PREFIX)][:MAX_MULTI_DEVICES]
+            }
     return result
 
 def setting(key, value):
@@ -97,6 +116,204 @@ def setting(key, value):
     else:
         raise ValueError('Unknown setting')
     save(paths()[0], data)
+
+def routing_path():
+    return paths()[1].parent/'audio-routing.json'
+
+def routing_state():
+    data = load(routing_path(), {'mode': 'off', 'devices': [], 'modules': []})
+    if not isinstance(data, dict):
+        data = {}
+    modules = []
+    for entry in data.get('modules', []) if isinstance(data.get('modules'), list) else []:
+        if (isinstance(entry, dict) and isinstance(entry.get('id'), str) and entry['id'].isdigit()
+                and entry.get('name') in ('module-combine-sink', 'module-loopback')
+                and isinstance(entry.get('marker'), str)):
+            modules.append({'id': entry['id'], 'name': entry['name'], 'marker': entry['marker']})
+    return {'mode': data.get('mode') if data.get('mode') in MULTI_MODES else 'off',
+            'devices': data.get('devices') if isinstance(data.get('devices'), list) else [],
+            'modules': modules,
+            'previousDefault': data.get('previousDefault') if isinstance(data.get('previousDefault'), str) else None}
+
+def save_multi(mode, devices):
+    data = preferences()
+    data['multiOutput'] = {'mode': mode, 'devices': list(devices)}
+    save(paths()[0], data)
+
+def pulse_sinks():
+    names = []
+    for line in run(['pactl', 'list', 'short', 'sinks']).splitlines():
+        fields = line.split('\t')
+        if len(fields) >= 2 and OUTPUT_NAME.fullmatch(fields[1]) and not fields[1].startswith(MULTI_PREFIX):
+            if fields[1] not in names:
+                names.append(fields[1])
+    return names
+
+def pulse_modules():
+    found = {}
+    for line in run(['pactl', 'list', 'short', 'modules']).splitlines():
+        fields = line.split('\t', 2)
+        if len(fields) >= 2 and fields[0].isdigit() and fields[1].startswith('module-'):
+            found[fields[0]] = {'name': fields[1], 'args': fields[2] if len(fields) > 2 else ''}
+    return found
+
+def routing_live(state, modules):
+    live = []
+    for entry in state.get('modules', []):
+        module = modules.get(entry['id'])
+        if module and module['name'] == entry['name'] and entry['marker'] in module['args']:
+            live.append(entry)
+    return live
+
+def parse_multi(value):
+    if '|' not in value:
+        raise ValueError('Expected mode|devices')
+    mode, raw = value.split('|', 1)
+    if mode not in MULTI_MODES:
+        raise ValueError('Expected ' + ', '.join(MULTI_MODES))
+    devices = []
+    for part in raw.split(','):
+        name = part.strip()
+        if not name:
+            continue
+        if not OUTPUT_NAME.fullmatch(name) or name.startswith(MULTI_PREFIX):
+            raise ValueError('Invalid output device')
+        if name not in devices:
+            devices.append(name)
+    if len(devices) > MAX_MULTI_DEVICES:
+        raise ValueError(f'Choose at most {MAX_MULTI_DEVICES} output devices')
+    return mode, devices
+
+def clear_routing(state, current_default):
+    modules = pulse_modules()
+    for entry in routing_live(state, modules):
+        try:
+            run(['pactl', 'unload-module', entry['id']])
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            pass
+    if current_default.startswith(MULTI_PREFIX):
+        sinks = pulse_sinks()
+        selectable = [name for name in sinks if name != 'easyeffects_sink']
+        previous = state.get('previousDefault')
+        target = previous if previous in sinks else (selectable[0] if selectable else (sinks[0] if sinks else None))
+        if target:
+            try:
+                run(['pactl', 'set-default-sink', target])
+            except (OSError, ValueError, subprocess.TimeoutExpired):
+                pass
+
+def multi_output(value):
+    mode, devices = parse_multi(value)
+    if any(name == 'easyeffects_sink' for name in devices):
+        raise ValueError('Choose a playback output device')
+    sinks = pulse_sinks()
+    selectable = [name for name in sinks if name != 'easyeffects_sink']
+    if mode != 'off' and any(name not in selectable for name in devices):
+        raise ValueError('Selected output device is unavailable')
+    try:
+        current = run(['pactl', 'get-default-sink'])
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        current = ''
+    old = routing_state()
+    live_modules = pulse_modules()
+    live_entries = routing_live(old, live_modules)
+    previous = old.get('previousDefault') if old.get('mode') == 'combined' and old.get('previousDefault') in sinks else None
+    if previous is None and current in sinks and not current.startswith(MULTI_PREFIX):
+        previous = current
+    if previous is None and old.get('previousDefault') in sinks:
+        previous = old['previousDefault']
+    if previous is None:
+        previous = selectable[0] if selectable else None
+    primary = None
+    if mode == 'mirror':
+        if current.startswith(MULTI_PREFIX):
+            primary = old.get('previousDefault') if old.get('previousDefault') in sinks else (selectable[0] if selectable else None)
+        elif current in sinks:
+            primary = current
+        else:
+            primary = selectable[0] if selectable else None
+        if not primary:
+            raise ValueError('No output device is available')
+        targets = [name for name in devices if name != primary]
+        if not targets:
+            raise ValueError('Choose at least one other output device')
+    elif mode == 'combined':
+        targets = []
+        if len(devices) < 2:
+            raise ValueError('Choose at least two output devices')
+    else:
+        targets = []
+    # Repeating the active choice is a no-op, except that Combined ensures its
+    # virtual sink is still the default after another output was selected.
+    if (mode != 'off' and old.get('mode') == mode and old.get('devices') == devices
+            and len(live_entries) == len(old.get('modules', [])) and live_entries):
+        if mode == 'combined' and current != MULTI_SINK:
+            if current in sinks and not current.startswith(MULTI_PREFIX):
+                old['previousDefault'] = current
+            try:
+                run(['pactl', 'set-default-sink', MULTI_SINK])
+            except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+                raise ValueError('Could not select combined output: ' + str(error)[:160]) from None
+        old['devices'] = devices
+        save(routing_path(), old)
+        save_multi(mode, devices)
+        return
+    clear_routing(old, current)
+    if mode == 'off':
+        save(routing_path(), {'mode': 'off', 'devices': devices, 'modules': []})
+        save_multi('off', devices)
+        return
+    if mode == 'combined':
+        args = (f'sink_name={MULTI_SINK} slaves={",".join(devices)} '
+                'sink_properties=device.description=ghOSt-Multi-Output latency_msec=30')
+        try:
+            ident = run(['pactl', 'load-module', 'module-combine-sink', args])
+            if not ident.isdigit():
+                raise ValueError('Unexpected module id')
+            run(['pactl', 'set-default-sink', MULTI_SINK])
+        except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+            if 'ident' in locals() and ident.isdigit():
+                try:
+                    run(['pactl', 'unload-module', ident])
+                except (OSError, ValueError, subprocess.TimeoutExpired):
+                    pass
+            save(routing_path(), {'mode': 'off', 'devices': devices, 'modules': []})
+            save_multi('off', devices)
+            raise ValueError('Could not create combined output: ' + str(error)[:160]) from None
+        entry = {'id': ident, 'name': 'module-combine-sink', 'marker': f'sink_name={MULTI_SINK}'}
+        save(routing_path(), {'mode': 'combined', 'devices': devices, 'modules': [entry],
+                              'previousDefault': previous})
+        save_multi('combined', devices)
+        return
+    entries = []
+    try:
+        for target in targets:
+            args = (f'source={primary}.monitor sink={target} latency_msec=30 '
+                    'sink_dont_move=true source_dont_move=true')
+            ident = run(['pactl', 'load-module', 'module-loopback', args])
+            if not ident.isdigit():
+                raise ValueError('Unexpected module id')
+            entries.append({'id': ident, 'name': 'module-loopback', 'marker': f'sink={target}'})
+    except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+        for entry in entries:
+            try:
+                run(['pactl', 'unload-module', entry['id']])
+            except (OSError, ValueError, subprocess.TimeoutExpired):
+                pass
+        save(routing_path(), {'mode': 'off', 'devices': devices, 'modules': []})
+        save_multi('off', devices)
+        raise ValueError('Could not start mirroring: ' + str(error)[:160]) from None
+    save(routing_path(), {'mode': 'mirror', 'devices': devices, 'modules': entries})
+    save_multi('mirror', devices)
+
+def multi_active():
+    state = routing_state()
+    if state['mode'] == 'off':
+        return False
+    try:
+        return len(routing_live(state, pulse_modules())) == len(state['modules']) and bool(state['modules'])
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return False
 
 def battery():
     for device in Path('/sys/class/power_supply').glob('*'):
@@ -147,7 +364,8 @@ def status():
     result = {'host': system.nodename, 'kernel': system.release,
               'preferences': preferences(), 'battery': battery(), 'usage': usage(),
               'brightness': None, 'notifications': None,
-              'equalizer': bool(shutil.which('easyeffects'))}
+              'equalizer': bool(shutil.which('easyeffects')),
+              'multiOutput': {'active': multi_active()}}
     try:
         value = run(['brightnessctl', '-m']).split(',')
         if len(value)>3 and value[1] == 'backlight':
@@ -236,6 +454,8 @@ def action(name, value):
         profile_picture(value)
     elif name == 'hostname':
         hostname(value)
+    elif name == 'audio-multi':
+        multi_output(value)
     elif name in ('dnd','notifications'):
         raise ValueError('Use the ghOSt notification controls')
     else:
